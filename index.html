@@ -227,8 +227,8 @@
 
   .portrait-grid {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 5px;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
     min-height: 62px;
     flex-shrink: 0;
     align-items: center;
@@ -1080,13 +1080,15 @@ const NARRATOR_CLIPS = {
 };
 
 const VOICE_CLIPS = {
-  tanjiro: loadAudioFile('tanjiro.m4a', false, 1.0),
-  goku:    loadAudioFile('goku.m4a',    false, 1.0),
-  naruto:  loadAudioFile('naruto.m4a',  false, 1.0),
-  gojo:    loadAudioFile('gojo.m4a',    false, 1.0),
-  luffy:   loadAudioFile('luffy.m4a',   false, 1.0),
-  sukuna:  loadAudioFile('sukuna.m4a',  false, 1.0)
+  tanjiro: loadAudioFile('tanjiro.m4a',       false, 1.0),
+  goku:    loadAudioFile('goku.m4a',          false, 1.0),
+  naruto:  loadAudioFile('naruto.m4a',        false, 1.0),
+  gojo:    loadAudioFile('gojo.m4a',          false, 1.0),
+  luffy:   loadAudioFile('luffy.m4a',         false, 1.0),
+  sukuna:  loadAudioFile('sukuna.m4a',        false, 1.0),
+  ronaldo: loadAudioFile('ronaldo_super.m4a', false, 1.0)
 };
+const ronaldoWinAudio = loadAudioFile('ronaldo_win.m4a', false, 1.0);
 
 const bgmAudio   = loadAudioFile('bgm.wav',   true,  0.28);
 const hitAudio   = loadAudioFile('hit.wav',   false, 0.55);
@@ -1227,10 +1229,9 @@ const FIGHTERS = [
   {
     id: 'sukuna',
     name: 'SUKUNA',
-    isBoss: true,
-    fullName: 'RYOMEN SUKUNA (KING OF CURSES)',
+    fullName: 'RYOMEN SUKUNA',
     superName: 'RYOIKI TENKAI: FUKUMA MIZUSHI',
-    grabName: 'KING OF CURSES NECK LIFT & CLEAVE SLAM',
+    grabName: 'CURSED NECK LIFT & CLEAVE SLAM',
     superQuote: 'Apni aukaat mein raha karo... bewakoof kahin ke!',
     taunts: ['Apni aukaat mein raha karo!', 'Bewakoof kahin ke!', 'Main tumhe tukdon mein kaat dunga!'],
     aura: '#ff3f34',
@@ -1284,11 +1285,24 @@ const FIGHTERS = [
     aura: '#ffffff',
     superColor: '#ffeaa7',
     superDurationMs: 6460
+  },
+  {
+    id: 'ronaldo',
+    name: 'RONALDO',
+    isBoss: true,
+    fullName: 'CRISTIANO RONALDO [CR7 BOSS]',
+    superName: 'CR7 ULTRA+ METEOR VOLLEY',
+    grabName: 'CR7 BICYCLE OVERHEAD SLAM',
+    superQuote: 'Tui-o shoman, ami-o shoman! 24 tarikher pore asho khelbo... Khela hobe!',
+    taunts: ['SIUUU! Unstoppable!', 'Khela hobe!', 'Watch the CR7 masterclass!'],
+    aura: '#f1c40f',
+    superColor: '#00f2fe',
+    superDurationMs: 7700
   }
 ];
 
 let p1Idx = 0; // GOJO
-let p2Idx = 1; // SUKUNA (BOSS)
+let p2Idx = 6; // RONALDO (BOSS)
 let pickTarget = 1;
 let lobbyForm1 = false, lobbyForm2 = false;
 let stageIdx = 0;
@@ -1829,6 +1843,58 @@ function draw3DLimb(ctx, x1, y1, x2, y2, w1, w2, baseCol, hiCol, shadowCol, fold
   ctx.restore();
 }
 
+
+function draw3DFootball(ctx, fx, fy, radius, angle, glowCol) {
+  ctx.save();
+  ctx.translate(fx, fy);
+
+  if (glowCol) {
+    const g = ctx.createRadialGradient(0, 0, radius * 0.4, 0, 0, radius * 2.1);
+    g.addColorStop(0, glowCol + 'aa');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.rotate(angle);
+  const ballGrad = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, radius * 0.1, 0, 0, radius);
+  ballGrad.addColorStop(0, '#ffffff');
+  ballGrad.addColorStop(0.7, '#dfe6e9');
+  ballGrad.addColorStop(1, '#7f8c8d');
+  ctx.fillStyle = ballGrad;
+  ctx.strokeStyle = '#111111';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Classic Pentagon Panels
+  ctx.fillStyle = '#1e272e';
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const px = Math.cos(a) * radius * 0.38;
+    const py = Math.sin(a) * radius * 0.38;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const ox = Math.cos(a) * radius * 0.78;
+    const oy = Math.sin(a) * radius * 0.78;
+    ctx.beginPath();
+    ctx.arc(ox, oy, radius * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function draw3DHand(ctx, hx, hy, skin1, skin2, poseType) {
   ctx.save();
   ctx.translate(hx, hy);
@@ -1886,13 +1952,14 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.translate(10, 0);
   }
 
-  const showBossAura = (f.id === 'sukuna' && isBossBattle);
+  const showBossAura = (f.id === 'ronaldo' && isBossBattle);
   const awakened = isFull || state === 'super' || showBossAura;
 
-  const breath = Math.sin(t * 0.12) * 1.9;
+  const breath = Math.sin(t * 0.13) * 2.0;
   const walkPhase = t * 0.16;
-  // Full Form Gojo & Goku hover slightly with anti-gravity power!
-  const hoverLift = (isFull && !isCrouch && !isDown && (f.id === 'gojo' || f.id === 'goku')) ? (-4.5 + Math.sin(t * 0.14) * 2.5) : 0;
+  // Full Form levitation hover for Gojo, Goku & Ultra+ Ronaldo!
+  const hoverLift = (isFull && !isCrouch && !isDown && (f.id === 'gojo' || f.id === 'goku' || f.id === 'ronaldo'))
+    ? (-5.0 + Math.sin(t * 0.15) * 2.8) : 0;
   let hipY = -54 + breath + hoverLift;
   let torsoLean = 0.06;
   let bThighA = 0.18, bShinA = 0.16;
@@ -1916,6 +1983,16 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     fThighA = -0.65; fShinA = 1.05;
     bUpperArmA = -0.8; bForeArmA = -0.6;
     fUpperArmA = -0.5; fForeArmA = -0.7;
+  } else if (state === 'siuuu') {
+    // Iconic CR7 "SIUUU!" Victory Spread-Eagle Jump Pose!
+    hipY = -74 + Math.sin(t * 0.25) * 4;
+    torsoLean = -0.14;
+    bThighA = 0.45; bShinA = 0.15;
+    fThighA = -0.45; fShinA = 0.15;
+    bUpperArmA = 0.85; bForeArmA = 0.1;
+    fUpperArmA = -0.85; fForeArmA = -0.1;
+    frontHandPose = 'open';
+    backHandPose = 'open';
   } else if (state === 'walk') {
     hipY = -54 - Math.abs(Math.sin(walkPhase)) * 2.4 + hoverLift;
     torsoLean = 0.08;
@@ -1959,7 +2036,7 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     bUpperArmA = -0.55; bForeArmA = -1.65;
     frontHandPose = 'fist';
   } else if (state === 'super') {
-    hipY = -56 + Math.sin(t * 0.2) * 3;
+    hipY = -56 + Math.sin(t * 0.22) * 3.5;
     torsoLean = 0.14;
     bThighA = 0.35; bShinA = 0.45;
     fThighA = -0.42; fShinA = 0.55;
@@ -1967,6 +2044,23 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
       fUpperArmA = 0.25; fForeArmA = -1.85;
       bUpperArmA = -0.55; bForeArmA = -0.25;
       frontHandPose = 'gojo_sign';
+    } else if (f.id === 'ronaldo') {
+      // Dynamic CR7 wind-up -> power volley kick pose during Super!
+      const kickCycle = activeSuper ? ((performance.now() - activeSuper.startTime) / activeSuper.durationMs) : 0.5;
+      if (kickCycle < 0.44) {
+        torsoLean = -0.18;
+        fThighA = 0.75; fShinA = 1.15; // Cocking right leg back!
+        bThighA = -0.25; bShinA = 0.35;
+        fUpperArmA = -0.55; fForeArmA = -0.4;
+        bUpperArmA = 0.65; bForeArmA = -0.5;
+      } else {
+        torsoLean = -0.48;
+        fThighA = -1.62; fShinA = -0.04; // Full-extension CR7 volley kick!
+        bThighA = 0.45; bShinA = 0.55;
+        fUpperArmA = 0.75; fForeArmA = -0.3;
+        bUpperArmA = -0.85; bForeArmA = -0.3;
+      }
+      frontHandPose = 'open';
     } else if (f.id === 'goku') {
       fUpperArmA = -0.25; fForeArmA = -0.15;
       bUpperArmA = -0.35; bForeArmA = -0.20;
@@ -1984,78 +2078,120 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   }
 
   // =======================================================================
-  // ULTRA-PREMIUM FULL FORM BACK AURAS, HALOS, TAILS, CLOUDS & LIGHTNING
+  // FULLY ANIMATED FULL FORMS FOR ALL 7 CHARACTERS (60 FPS SMOOTH)
   // =======================================================================
   if (awakened) {
     ctx.save();
 
-    // Multi-layered inner + outer energy aura
-    const auraGrad = ctx.createRadialGradient(0, hipY - 26, 6, 0, hipY - 26, 86);
-    auraGrad.addColorStop(0, f.aura + '99');
-    auraGrad.addColorStop(0.5, f.aura + '44');
+    // Pulsing Inner + Outer Divine Aura
+    const pulseR = 84 + Math.sin(t * 0.28) * 7;
+    const auraGrad = ctx.createRadialGradient(0, hipY - 26, 6, 0, hipY - 26, pulseR);
+    auraGrad.addColorStop(0, f.aura + (showBossAura && !isFull ? '66' : 'aa'));
+    auraGrad.addColorStop(0.52, f.aura + '44');
     auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = auraGrad;
     ctx.beginPath();
-    ctx.ellipse(0, hipY - 24, 46 + Math.sin(t * 0.26) * 5, 88, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, hipY - 24, 48 + Math.sin(t * 0.26) * 5, 92, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Ground Energy Ring Wave under Full Form character
+    // Animated Rising Flame Tendrils around the body
+    for (let flm = 0; flm < 6; flm++) {
+      const fx = -26 + flm * 10 + Math.sin(t * 0.25 + flm) * 4;
+      const fh = 32 + ((t * 3 + flm * 13) % 45);
+      ctx.fillStyle = f.aura + '55';
+      ctx.beginPath();
+      ctx.moveTo(fx - 4, hipY + 25);
+      ctx.quadraticCurveTo(fx + Math.sin(t * 0.3 + flm) * 6, hipY + 25 - fh * 0.5, fx, hipY + 25 - fh);
+      ctx.quadraticCurveTo(fx - Math.sin(t * 0.3 + flm) * 6, hipY + 25 - fh * 0.5, fx + 4, hipY + 25);
+      ctx.fill();
+    }
+
+    // Expanding Ground Energy Shock-Ring
+    const ringStep = (t % 24) / 24;
     ctx.strokeStyle = f.aura;
-    ctx.lineWidth = 2;
-    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 2.2 * (1 - ringStep);
+    ctx.globalAlpha = 0.7 * (1 - ringStep);
     ctx.beginPath();
-    ctx.ellipse(0, 0, 34 + (t % 20) * 1.4, 7 + (t % 20) * 0.3, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 26 + ringStep * 36, 6 + ringStep * 8, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1.0;
 
-    if (f.id === 'gojo') {
-      // Infinity Spatial Distortion Ring + Orbiting Lapse Blue & Reversal Red Spheres + Purple Sparks!
-      ctx.strokeStyle = 'rgba(0, 242, 254, 0.42)';
-      ctx.lineWidth = 2;
+    if (f.id === 'ronaldo') {
+      // CR7 ULTRA+ FORM: Rotating Golden Crown Halo + Electric Arcs + Orbiting Flaming Football!
+      ctx.strokeStyle = '#f1c40f';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(0, hipY - 28, 46 + Math.sin(t * 0.15) * 3, 0, Math.PI * 2);
+      ctx.ellipse(0, hipY - 62, 24 + Math.sin(t * 0.2) * 3, 6, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      const ox = Math.cos(t * 0.15) * 42;
-      const oy = Math.sin(t * 0.15) * 18;
-      // Lapse Blue
-      ctx.fillStyle = 'rgba(0, 242, 254, 0.32)'; ctx.beginPath(); ctx.arc(ox, hipY - 36 + oy, 13, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#00f2fe';
+      // Electric cyan-gold lightning arcs
+      if (t % 2 === 0) {
+        ctx.strokeStyle = t % 4 === 0 ? '#00f2fe' : '#fff200';
+        ctx.lineWidth = 2;
+        const lx = (Math.random() - 0.5) * 62;
+        ctx.beginPath();
+        ctx.moveTo(lx, hipY + 20);
+        ctx.lineTo(lx + (Math.random() - 0.5) * 20, hipY - 20);
+        ctx.lineTo(lx + (Math.random() - 0.5) * 20, hipY - 65);
+        ctx.stroke();
+      }
+
+      // Orbiting Flaming Ultra+ Football around Ronaldo!
+      const ballAng = t * 0.14;
+      const bx = Math.cos(ballAng) * 38;
+      const by = hipY + 12 + Math.sin(ballAng) * 10;
+      draw3DFootball(ctx, bx, by, 8.5, t * 0.35, '#f1c40f');
+    } else if (f.id === 'gojo') {
+      // Infinity Spatial Distortion Rings + Orbiting Blue & Red Spheres + Crackling Purple Arcs
+      ctx.strokeStyle = 'rgba(0, 242, 254, 0.5)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, hipY - 28, 46 + Math.sin(t * 0.16) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const ox = Math.cos(t * 0.16) * 44;
+      const oy = Math.sin(t * 0.16) * 18;
+      ctx.fillStyle = 'rgba(0, 242, 254, 0.35)';
+      ctx.beginPath(); ctx.arc(ox, hipY - 36 + oy, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#00f2fe';
       ctx.beginPath(); ctx.arc(ox, hipY - 36 + oy, 7.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.arc(ox, hipY - 36 + oy, 3, 0, Math.PI * 2); ctx.fill();
-      // Reversal Red
-      ctx.fillStyle = 'rgba(255, 63, 52, 0.32)'; ctx.beginPath(); ctx.arc(-ox, hipY - 36 - oy, 13, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ff3f34';
+
+      ctx.fillStyle = 'rgba(255, 63, 52, 0.35)';
+      ctx.beginPath(); ctx.arc(-ox, hipY - 36 - oy, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff3f34';
       ctx.beginPath(); ctx.arc(-ox, hipY - 36 - oy, 7.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.arc(-ox, hipY - 36 - oy, 3, 0, Math.PI * 2); ctx.fill();
-      // Crackling Hollow Purple Arc between them
-      if (t % 3 === 0) {
+
+      if (t % 2 === 0) {
         ctx.strokeStyle = '#e056fd';
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(ox, hipY - 36 + oy);
-        ctx.lineTo((Math.random() - 0.5) * 16, hipY - 36 + (Math.random() - 0.5) * 16);
+        ctx.lineTo((Math.random() - 0.5) * 18, hipY - 36 + (Math.random() - 0.5) * 18);
         ctx.lineTo(-ox, hipY - 36 - oy);
         ctx.stroke();
       }
     } else if (f.id === 'sukuna') {
-      // King of Curses Dark Crimson Aura + Orbiting Dismantle Slash Marks
+      // Animated Orbiting Dismantle & Cleave Crimson Blades
       ctx.strokeStyle = '#ff3f34';
-      ctx.lineWidth = 2.4;
-      for (let sl = 0; sl < 4; sl++) {
-        const a = t * 0.1 + sl * 1.57;
-        const sx = Math.cos(a) * 40;
-        const sy = hipY - 28 + Math.sin(a) * 28;
+      ctx.lineWidth = 2.6;
+      for (let sl = 0; sl < 6; sl++) {
+        const a = t * 0.12 + sl * (Math.PI / 3);
+        const sx = Math.cos(a) * 44;
+        const sy = hipY - 28 + Math.sin(a) * 32;
         ctx.beginPath();
-        ctx.moveTo(sx - 8, sy - 8);
-        ctx.lineTo(sx + 8, sy + 8);
+        ctx.moveTo(sx - 9, sy - 9);
+        ctx.lineTo(sx + 9, sy + 9);
         ctx.stroke();
       }
     } else if (f.id === 'naruto') {
-      // Baryon Mode: 9 Swirling Flame-Tipped Kurama Chakra Tails!
+      // 9 Undulating Flame-Tipped Kurama Chakra Tails!
       for (let tl = -4; tl <= 4; tl++) {
-        const wave = Math.sin(t * 0.22 + tl * 0.9) * 9;
-        const endX = -58 - Math.abs(tl) * 3;
+        const wave = Math.sin(t * 0.24 + tl * 0.9) * 10;
+        const endX = -60 - Math.abs(tl) * 3;
         const endY = hipY - 48 + tl * 13 + wave;
         ctx.strokeStyle = tl % 2 === 0 ? '#ff9f43' : '#ff4757';
         ctx.lineWidth = 5.5;
@@ -2064,63 +2200,61 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
         ctx.moveTo(-8, hipY - 4);
         ctx.quadraticCurveTo(-36, hipY - 22 + tl * 10 - wave * 0.5, endX, endY);
         ctx.stroke();
-        // Glowing golden tip
         ctx.fillStyle = '#fff200';
-        ctx.beginPath(); ctx.arc(endX, endY, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(endX, endY, 3.5, 0, Math.PI * 2); ctx.fill();
       }
     } else if (f.id === 'luffy') {
-      // Gear 5 Sun God Nika: Puffy White Steam Cloud Hagoromo Scarf + Haki Lightning!
+      // Gear 5 Billowing White Steam Cloud Scarf + Conqueror's Haki Lightning
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#dfe6e9';
       ctx.lineWidth = 1.5;
-      for (let c = 0; c < 9; c++) {
-        const ca = Math.PI * 0.78 + (c / 8) * Math.PI * 1.44;
-        const cx = Math.cos(ca) * 31;
-        const cy = hipY - 34 + Math.sin(ca) * 24 + Math.sin(t * 0.2 + c) * 2;
+      for (let c = 0; c < 10; c++) {
+        const ca = Math.PI * 0.75 + (c / 9) * Math.PI * 1.5;
+        const cx = Math.cos(ca) * 32;
+        const cy = hipY - 34 + Math.sin(ca) * 25 + Math.sin(t * 0.22 + c) * 2.5;
         ctx.beginPath();
-        ctx.arc(cx, cy, 7.5, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
-      // Conqueror's Haki black-red lightning
       if (t % 2 === 0) {
         ctx.strokeStyle = '#ff4757';
-        ctx.lineWidth = 2;
-        const lx = (Math.random() - 0.5) * 56;
+        ctx.lineWidth = 2.2;
+        const lx = (Math.random() - 0.5) * 58;
         ctx.beginPath();
         ctx.moveTo(lx, hipY + 10);
-        ctx.lineTo(lx + (Math.random() - 0.5) * 18, hipY - 25);
-        ctx.lineTo(lx + (Math.random() - 0.5) * 18, hipY - 62);
+        ctx.lineTo(lx + (Math.random() - 0.5) * 20, hipY - 25);
+        ctx.lineTo(lx + (Math.random() - 0.5) * 20, hipY - 65);
         ctx.stroke();
       }
     } else if (f.id === 'tanjiro') {
-      // Hinokami Kagura: Blazing Solar Halo Ring with 12 Rotating Flame Crests!
+      // Rotating 12-Flame Solar Halo Wheel
       const haloX = -4, haloY = hipY - 30;
       ctx.strokeStyle = '#ff4757';
       ctx.lineWidth = 4.5;
       ctx.beginPath();
-      ctx.arc(haloX, haloY, 39, 0, Math.PI * 2);
+      ctx.arc(haloX, haloY, 40, 0, Math.PI * 2);
       ctx.stroke();
 
       for (let fl = 0; fl < 12; fl++) {
-        const fa = t * 0.08 + (fl / 12) * Math.PI * 2;
-        const fx = haloX + Math.cos(fa) * 41;
-        const fy = haloY + Math.sin(fa) * 41;
+        const fa = t * 0.10 + (fl / 12) * Math.PI * 2;
+        const fx = haloX + Math.cos(fa) * 42;
+        const fy = haloY + Math.sin(fa) * 42;
         ctx.fillStyle = fl % 2 === 0 ? '#ffa502' : '#ff3f34';
         ctx.beginPath();
-        ctx.arc(fx, fy, 4.2, 0, Math.PI * 2);
+        ctx.arc(fx, fy, 4.5, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (f.id === 'goku') {
-      // Mastered Ultra Instinct / SSB Kaioken: Silver-Cyan Galaxy Aura + Bio-Lightning!
+      // Mastered Ultra Instinct Bio-Lightning
       ctx.strokeStyle = '#00f2fe';
-      ctx.lineWidth = 2.2;
-      for (let lt = 0; lt < 3; lt++) {
-        const lx = (Math.random() - 0.5) * 54;
+      ctx.lineWidth = 2.4;
+      for (let lt = 0; lt < 4; lt++) {
+        const lx = (Math.random() - 0.5) * 58;
         ctx.beginPath();
         ctx.moveTo(lx, hipY + 25);
-        ctx.lineTo(lx + (Math.random() - 0.5) * 16, hipY - 15);
-        ctx.lineTo(lx + (Math.random() - 0.5) * 16, hipY - 58);
+        ctx.lineTo(lx + (Math.random() - 0.5) * 18, hipY - 15);
+        ctx.lineTo(lx + (Math.random() - 0.5) * 18, hipY - 62);
         ctx.stroke();
       }
     }
@@ -2133,19 +2267,26 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   let skin1 = '#ffe7cc', skin2 = '#d49b6a';
   let hair1 = '#222', hair2 = '#000', hairHi = '#777';
 
-  if (f.id === 'gojo') {
+  if (f.id === 'ronaldo') {
+    // 2780.jpg: White & Teal Wave-Patterned Portugal Jersey + Teal/White Shorts + Golden Ultra+ Highlights!
+    pantBase = '#1b9aaa'; pantHi = '#7ce8ff'; pantSh = '#0e5a63'; pantFold = 'rgba(255,255,255,0.28)';
+    topBase = '#f1f5f9'; topHi = '#ffffff'; topSh = '#94d2bd'; topFold = 'rgba(27,154,170,0.45)';
+    beltCol = '#1b9aaa';
+    skin1 = '#f4c7a1'; skin2 = '#c98e63';
+    hair1 = '#261c1a'; hair2 = '#0d0908'; hairHi = '#5c4742';
+  } else if (f.id === 'gojo') {
     pantBase = '#1a1f2b'; pantHi = isFull ? '#54a0ff' : '#3a435c'; pantSh = '#0a0c12'; pantFold = 'rgba(180,200,255,0.24)';
     topBase = '#1d2330'; topHi = isFull ? '#54a0ff' : '#45516e'; topSh = '#0b0e14'; topFold = 'rgba(180,200,255,0.28)';
     beltCol = '#d4af37';
     hair1 = '#ffffff'; hair2 = isFull ? '#74b9ff' : '#b8c6db'; hairHi = '#ffffff';
   } else if (f.id === 'sukuna') {
-    pantBase = (isFull || showBossAura) ? '#2c0707' : '#e8ecf2';
-    pantHi = (isFull || showBossAura) ? '#6e1919' : '#ffffff';
-    pantSh = (isFull || showBossAura) ? '#110202' : '#b2bec3';
-    topBase = (isFull || showBossAura) ? '#4a0d0d' : '#f1f2f6';
-    topHi = (isFull || showBossAura) ? '#962222' : '#ffffff';
-    topSh = (isFull || showBossAura) ? '#140303' : '#b2bec3';
-    beltCol = (isFull || showBossAura) ? '#d4af37' : '#111111';
+    pantBase = isFull ? '#2c0707' : '#e8ecf2';
+    pantHi = isFull ? '#6e1919' : '#ffffff';
+    pantSh = isFull ? '#110202' : '#b2bec3';
+    topBase = isFull ? '#4a0d0d' : '#f1f2f6';
+    topHi = isFull ? '#962222' : '#ffffff';
+    topSh = isFull ? '#140303' : '#b2bec3';
+    beltCol = isFull ? '#d4af37' : '#111111';
     hair1 = '#ff7979'; hair2 = '#b33939'; hairHi = '#fab1a0';
   } else if (f.id === 'tanjiro') {
     pantBase = '#3b1e22'; pantHi = '#5c3137'; pantSh = '#1f0f11';
@@ -2155,8 +2296,8 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     beltCol = '#ffffff';
     hair1 = isFull ? '#b33939' : '#782455'; hair2 = '#2c0723'; hairHi = isFull ? '#ff7979' : '#c44569';
   } else if (f.id === 'naruto') {
-    pantBase = isFull ? '#ff9f43' : '#ff793f'; pantHi = isFull ? '#fff200' : '#ffbe76'; pantSh = isFull ? '#b33915' : '#b33915';
-    topBase = isFull ? '#ff9f43' : '#ff793f'; topHi = isFull ? '#fff200' : '#ffbe76'; topSh = isFull ? '#1e272e' : '#1e272e';
+    pantBase = isFull ? '#ff9f43' : '#ff793f'; pantHi = isFull ? '#fff200' : '#ffbe76'; pantSh = '#b33915';
+    topBase = isFull ? '#ff9f43' : '#ff793f'; topHi = isFull ? '#fff200' : '#ffbe76'; topSh = '#1e272e';
     beltCol = '#1e272e';
     hair1 = isFull ? '#fff200' : '#f1c40f'; hair2 = '#e67e22'; hairHi = '#ffffff';
   } else if (f.id === 'goku') {
@@ -2182,11 +2323,14 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     draw3DLimb(ctx, bKneeX, bKneeY, bAnkleX, bAnkleY, 7.8, 6.4, '#f1f2f6', '#ffffff', '#b2bec3', '#888');
   } else if (f.id === 'luffy') {
     draw3DLimb(ctx, bKneeX, bKneeY, bAnkleX, bAnkleY, 7.2, 5.8, skin1, '#fff2e2', skin2, null);
+  } else if (f.id === 'ronaldo') {
+    // Athletic calf + high white/teal football socks
+    draw3DLimb(ctx, bKneeX, bKneeY, bAnkleX, bAnkleY, 7.6, 6.0, '#ffffff', '#ffffff', '#1b9aaa', null);
   } else {
     draw3DLimb(ctx, bKneeX, bKneeY, bAnkleX, bAnkleY, 7.8, 6.4, pantBase, pantHi, pantSh, pantFold);
   }
 
-  ctx.fillStyle = f.id === 'tanjiro' ? '#c0392b' : (f.id === 'luffy' || f.id === 'sukuna') ? skin2 : '#12151e';
+  ctx.fillStyle = f.id === 'ronaldo' ? '#f1c40f' : f.id === 'tanjiro' ? '#c0392b' : (f.id === 'luffy' || f.id === 'sukuna') ? skin2 : '#12151e';
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 1;
   ctx.roundRect(bAnkleX - 3, bAnkleY - 2, 14, 6, 3);
@@ -2203,16 +2347,16 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   const bElY = bShY + Math.cos(bUpperArmA) * 18;
   const bHandX = bElX + Math.sin(bUpperArmA + bForeArmA) * 17;
   const bHandY = bElY + Math.cos(bUpperArmA + bForeArmA) * 17;
-  const armBase = (f.id === 'goku') ? skin1 : topBase;
-  const armHi   = (f.id === 'goku') ? '#fff2e2' : topHi;
-  const armSh   = (f.id === 'goku') ? skin2 : topSh;
+  const armBase = (f.id === 'goku' || f.id === 'ronaldo') ? skin1 : topBase;
+  const armHi   = (f.id === 'goku' || f.id === 'ronaldo') ? '#fff2e2' : topHi;
+  const armSh   = (f.id === 'goku' || f.id === 'ronaldo') ? skin2 : topSh;
   draw3DLimb(ctx, bShX, bShY, bElX, bElY, 7.5, 6.4, armBase, armHi, armSh, topFold);
   draw3DLimb(ctx, bElX, bElY, bHandX, bHandY, 6.4, 5.4, armBase, armHi, armSh, topFold);
   draw3DHand(ctx, bHandX, bHandY, skin1, skin2, backHandPose);
 
-  // Sukuna Full Form: Articulated Second Pair of Cursed Muscular Arms!
-  if (f.id === 'sukuna' && (isFull || showBossAura)) {
-    const lowSwing = Math.sin(t * 0.18) * 3;
+  // Sukuna Full Form: 4 Animated Muscular Arms!
+  if (f.id === 'sukuna' && isFull) {
+    const lowSwing = Math.sin(t * 0.22) * 5;
     draw3DLimb(ctx, -6, -24, -22, -13 + lowSwing, 7.2, 5.5, skin1, '#fff2e2', skin2);
     draw3DHand(ctx, -22, -13 + lowSwing, skin1, skin2, 'open');
     draw3DLimb(ctx, 8, -24, 25, -15 - lowSwing, 7.2, 5.5, skin1, '#fff2e2', skin2);
@@ -2235,7 +2379,25 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   ctx.fill();
   ctx.stroke();
 
-  if (f.id === 'gojo') {
+  if (f.id === 'ronaldo') {
+    // 2780.jpg: Teal/Turquoise Wave Pattern on White Portugal Jersey + Portugal Crest + #7!
+    ctx.fillStyle = '#2ab7ca';
+    ctx.beginPath();
+    ctx.moveTo(-12, -36); ctx.lineTo(-3, -26); ctx.lineTo(-11, -18);
+    ctx.moveTo(12, -35); ctx.lineTo(3, -24); ctx.lineTo(11, -14);
+    ctx.moveTo(-9, -10); ctx.lineTo(2, -18); ctx.lineTo(9, -6);
+    ctx.fill();
+    // Portugal Red/Gold Crest
+    ctx.fillStyle = '#c0392b';
+    ctx.fillRect(0, -32, 4.5, 5.5);
+    ctx.strokeStyle = '#f1c40f';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0, -32, 4.5, 5.5);
+    // Dark Burgundy #7 on Chest
+    ctx.fillStyle = '#6b1d2f';
+    ctx.font = '900 11px sans-serif';
+    ctx.fillText('7', 0, -13);
+  } else if (f.id === 'gojo') {
     ctx.fillStyle = '#141824';
     ctx.strokeStyle = isFull ? '#00f2fe' : '#3a435c';
     ctx.lineWidth = 1.2;
@@ -2250,23 +2412,24 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.moveTo(-11, -38); ctx.lineTo(11, -38); ctx.lineTo(4, -22); ctx.lineTo(-5, -22);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = (isFull || showBossAura) ? '#d4af37' : '#111111';
+    ctx.strokeStyle = isFull ? '#d4af37' : '#111111';
     ctx.lineWidth = 2.8;
     ctx.beginPath(); ctx.moveTo(-3, -24); ctx.lineTo(6, -4); ctx.stroke();
 
-    // True Heian Form Demonic Stomach Mouth with Fangs!
-    if (isFull || showBossAura) {
+    if (isFull) {
+      // Animated Demonic Stomach Mouth chomping with fangs!
+      const jawOpen = 2.2 + Math.abs(Math.sin(t * 0.25)) * 2.2;
       ctx.fillStyle = '#3d0505';
       ctx.strokeStyle = '#111';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.ellipse(2, -13, 7, 3.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(2, -13, 7, jawOpen, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-2, -15, 2, 2);
-      ctx.fillRect(2, -15, 2, 2);
-      ctx.fillRect(0, -12, 2, 2);
+      ctx.fillRect(-2, -13 - jawOpen * 0.7, 2, 2);
+      ctx.fillRect(2, -13 - jawOpen * 0.7, 2, 2);
+      ctx.fillRect(0, -13 + jawOpen * 0.3, 2, 2);
     }
   } else if (f.id === 'tanjiro') {
     ctx.fillStyle = '#2d1619';
@@ -2284,7 +2447,6 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.strokeStyle = isFull ? '#fff200' : '#ffffff';
     ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(4, -38); ctx.lineTo(4, 4); ctx.stroke();
-    // Baryon Mode Six Paths Black Magatama Collar Markings!
     if (isFull) {
       ctx.fillStyle = '#111111';
       for (let mg = -7; mg <= 7; mg += 7) {
@@ -2334,7 +2496,16 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   ctx.fill();
   ctx.stroke();
 
-  if (f.id === 'gojo') {
+  if (f.id === 'ronaldo') {
+    // Sculpted eyebrows + determined eyes (glowing golden CR7 eyes in Ultra+ Form!)
+    ctx.strokeStyle = '#1a110e';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(2.5, -15); ctx.lineTo(10.5, -14.5); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(3.5, -13.5, 7, 3.8);
+    ctx.fillStyle = awakened ? '#f1c40f' : '#3d2516';
+    ctx.fillRect(6.5, -13.5, 3.5, 3.8);
+  } else if (f.id === 'gojo') {
     if (!isFull && state !== 'super') {
       const bfGrad = ctx.createLinearGradient(0, -18, 0, -9);
       bfGrad.addColorStop(0, '#2c303d');
@@ -2344,11 +2515,11 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
       ctx.roundRect(-11.5, -17.5, 24, 8.5, 2);
       ctx.fill();
     } else {
-      // Awakened Six Eyes with Luminous Cyan Lens Flare!
+      ctx.fillStyle = 'rgba(0, 242, 254, 0.45)';
+      ctx.fillRect(2, -15, 9.5, 7);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(2.5, -13.5, 8.5, 4.8);
       ctx.fillStyle = '#00f2fe';
-      ctx.fillStyle = 'rgba(0, 242, 254, 0.45)'; ctx.fillRect(3.5, -15, 8.5, 7.5); ctx.fillStyle = '#00f2fe';
       ctx.fillRect(5.5, -13.5, 4.8, 4.8);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(7, -12.5, 2, 2);
@@ -2361,8 +2532,7 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.fillStyle = '#111111';
     ctx.fillRect(-4, -18, 7, 2.2);
     ctx.fillRect(2, -6, 6, 1.8);
-    if (isFull || showBossAura) {
-      // Second pair of glowing crimson eyes on cheeks!
+    if (isFull) {
       ctx.fillStyle = '#ff3f34';
       ctx.fillRect(5, -8.5, 4.8, 2.8);
     }
@@ -2371,7 +2541,6 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.fillRect(3.5, -13.5, 7, 4);
     ctx.fillStyle = isFull ? '#ff4757' : '#c0392b';
     ctx.fillRect(6.5, -13.5, 3.5, 4);
-    // Awakened Crimson Flame Demon Slayer Mark in Full Form!
     ctx.fillStyle = isFull ? '#ff3f34' : '#833471';
     ctx.fillRect(-5, -20, isFull ? 9 : 7, isFull ? 6 : 4.5);
     ctx.fillStyle = '#ffffff';
@@ -2403,7 +2572,6 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.fillRect(3.5, -13.5, 7, 4);
     ctx.fillStyle = isFull ? '#ff4757' : '#111111';
     ctx.fillRect(6.5, -13.5, 3.5, 4);
-    // White Gear 5 Eyebrow
     if (isFull) {
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.6;
@@ -2428,7 +2596,16 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   ctx.strokeStyle = 'rgba(15, 18, 28, 0.75)';
   ctx.lineWidth = 1.1;
   ctx.beginPath();
-  if (f.id === 'gojo') {
+  if (f.id === 'ronaldo') {
+    // 2780.jpg: Textured Curly Fade Hairstyle!
+    ctx.moveTo(-11.5, -15);
+    ctx.lineTo(-12.5, -24);
+    ctx.quadraticCurveTo(-7, -30, -1, -29);
+    ctx.quadraticCurveTo(6, -30, 11.5, -24);
+    ctx.lineTo(11, -16);
+    ctx.lineTo(5, -20);
+    ctx.lineTo(-6, -20);
+  } else if (f.id === 'gojo') {
     ctx.moveTo(-12.5, -16); ctx.lineTo(-17, -33); ctx.lineTo(-9, -28);
     ctx.lineTo(-7, -42); ctx.lineTo(-2, -31); ctx.lineTo(1, -45);
     ctx.lineTo(5, -31); ctx.lineTo(10, -41); ctx.lineTo(11, -28);
@@ -2442,7 +2619,6 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.lineTo(-12, -40); ctx.lineTo(-1, -30); ctx.lineTo(10, -35);
     ctx.lineTo(12, -15);
   } else if (f.id === 'luffy' && isFull) {
-    // Gear 5 Wavy Flame-Like White Hair Locks!
     ctx.moveTo(-13, -13); ctx.lineTo(-24, -24); ctx.lineTo(-15, -26);
     ctx.lineTo(-19, -37); ctx.lineTo(-8, -32); ctx.lineTo(-1, -42);
     ctx.lineTo(7, -32); ctx.lineTo(17, -36); ctx.lineTo(14, -23);
@@ -2469,14 +2645,26 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
 
   draw3DHand(ctx, fHandX, fHandY, skin1, skin2, frontHandPose);
 
-  // Naruto Full Form: Spinning Mini Rasengan Sphere in Palm!
+  // Ronaldo Teal Captain's Armband ("UNI") on sleeve (2780.jpg)
+  if (f.id === 'ronaldo') {
+    ctx.fillStyle = '#0e5a63';
+    ctx.beginPath(); ctx.arc(fElX, fElY, 4.2, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Naruto Full Form: Rapidly Spinning 4-Blade Wind Rasenshuriken in Hand!
   if (f.id === 'naruto' && isFull && state !== 'punch' && state !== 'sp_punch') {
     ctx.save();
-    ctx.fillStyle = 'rgba(0, 242, 254, 0.3)'; ctx.beginPath(); ctx.arc(fHandX + 5, fHandY - 4, 12, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(0, 242, 254, 0.75)';
-    ctx.beginPath(); ctx.arc(fHandX + 5, fHandY - 4, 7.5 + Math.sin(t * 0.4) * 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(fHandX + 6, fHandY - 5);
+    ctx.rotate(t * 0.55);
+    ctx.fillStyle = 'rgba(0, 242, 254, 0.72)';
+    for (let rb = 0; rb < 4; rb++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.beginPath();
+      ctx.ellipse(9, 0, 9, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(fHandX + 5, fHandY - 4, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
@@ -2495,7 +2683,6 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.beginPath(); ctx.arc(fHandX + 4, fHandY, 15, 0, Math.PI * 2); ctx.stroke();
   }
 
-  // Tanjiro Nichirin Katana (Full Form: Blazing Crimson Blade + Coiling Solar Flames!)
   if (f.id === 'tanjiro') {
     ctx.save();
     ctx.translate(fHandX, fHandY);
@@ -2505,7 +2692,6 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.lineWidth = isFull ? 4.2 : 3.6;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(46, 0); ctx.stroke();
     if (isFull) {
-      // Coiling Solar Fire Ribbon along the Crimson Blade!
       ctx.strokeStyle = '#ffa502';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -2516,7 +2702,6 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
       }
       ctx.stroke();
     }
-    ctx.shadowBlur = 0;
     ctx.strokeStyle = '#f1c40f';
     ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(4, -4); ctx.lineTo(4, 4); ctx.stroke();
@@ -2536,11 +2721,13 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     draw3DLimb(ctx, fKneeX, fKneeY, fAnkleX, fAnkleY, 8, 6.6, '#f1f2f6', '#ffffff', '#b2bec3', '#888');
   } else if (f.id === 'luffy') {
     draw3DLimb(ctx, fKneeX, fKneeY, fAnkleX, fAnkleY, 7.5, 6, skin1, '#fff2e2', skin2, null);
+  } else if (f.id === 'ronaldo') {
+    draw3DLimb(ctx, fKneeX, fKneeY, fAnkleX, fAnkleY, 7.8, 6.2, '#ffffff', '#ffffff', '#1b9aaa', null);
   } else {
     draw3DLimb(ctx, fKneeX, fKneeY, fAnkleX, fAnkleY, 8, 6.6, pantBase, pantHi, pantSh, pantFold);
   }
 
-  ctx.fillStyle = (state === 'kick' || state === 'sp_kick' || state === 'sweep') ? f.aura : (f.id === 'tanjiro' ? '#c0392b' : (f.id === 'luffy' || f.id === 'sukuna') ? skin2 : '#12151e');
+  ctx.fillStyle = (state === 'kick' || state === 'sp_kick' || state === 'sweep') ? f.aura : (f.id === 'ronaldo' ? '#f1c40f' : f.id === 'tanjiro' ? '#c0392b' : (f.id === 'luffy' || f.id === 'sukuna') ? skin2 : '#12151e');
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 1;
   ctx.roundRect(fAnkleX - 3, fAnkleY - 2, 15, 6.5, 3);
@@ -2589,7 +2776,7 @@ function renderLobby() {
     if (f.isBoss) badges += '<span class="badge-corner b-boss">BOSS</span>';
     if (isP1) badges += '<span class="badge-corner b-p1">1P</span>';
     if (isP2) badges += '<span class="badge-corner b-p2">2P</span>';
-    slot.innerHTML = `${badges}<canvas width="44" height="44"></canvas><b>${f.name}</b>`;
+    slot.innerHTML = `${badges}<canvas width="38" height="38"></canvas><b>${f.name}</b>`;
     slot.onclick = () => {
       initAudio();
       if (pickTarget === 1) p1Idx = idx;
@@ -2600,11 +2787,11 @@ function renderLobby() {
     drawPortrait(slot.querySelector('canvas'), f, false);
   });
 
-  const bossActive = (FIGHTERS[p2Idx].id === 'sukuna' && aiLevel === 3);
+  const bossActive = (FIGHTERS[p2Idx].id === 'ronaldo' && aiLevel === 3);
   document.getElementById('np-p1-name').innerText = FIGHTERS[p1Idx].name;
   document.getElementById('np-p1-super').innerText = 'SUPER · ' + FIGHTERS[p1Idx].superName;
-  document.getElementById('np-p2-role').innerText = bossActive ? 'KING OF CURSES BOSS' : 'CPU';
-  document.getElementById('np-p2-name').innerText = bossActive ? 'SUKUNA (BOSS)' : FIGHTERS[p2Idx].name;
+  document.getElementById('np-p2-role').innerText = bossActive ? 'CR7 WORLD BOSS' : 'CPU';
+  document.getElementById('np-p2-name').innerText = bossActive ? 'RONALDO (BOSS)' : FIGHTERS[p2Idx].name;
   document.getElementById('np-p2-super').innerText = 'SUPER · ' + FIGHTERS[p2Idx].superName;
 }
 
@@ -2741,7 +2928,7 @@ function setupRound() {
   canvas.height = window.innerHeight;
 
   // Check if CPU is Sukuna on HARD mode -> KING OF CURSES BOSS (240 HP)!
-  isBossBattle = (!isOnlineFriend && FIGHTERS[p2Idx].id === 'sukuna' && aiLevel === 3);
+  isBossBattle = (!isOnlineFriend && FIGHTERS[p2Idx].id === 'ronaldo' && aiLevel === 3);
 
   maxHp1 = 100;
   hp1 = 100;
@@ -2809,7 +2996,7 @@ function setupRound() {
   document.getElementById('round-label').innerText = rText;
   document.getElementById('hud-name-1').innerText = FIGHTERS[p1Idx].name + (isOnlineFriend && isHost ? ' (YOU)' : '');
   document.getElementById('hud-name-2').innerText = isBossBattle
-    ? 'SUKUNA [BOSS]'
+    ? 'RONALDO [BOSS]'
     : FIGHTERS[p2Idx].name + (isOnlineFriend ? (isHost ? ' (FRIEND)' : ' (YOU)') : ' CPU');
 
   drawPortrait(document.getElementById('port-p1'), FIGHTERS[p1Idx], false);
@@ -2880,7 +3067,7 @@ function setupRound() {
 
   playClip(currentRound === 2 ? NARRATOR_CLIPS.r2 : NARRATOR_CLIPS.r1);
   if (isBossBattle) {
-    showTopMessage('BOSS BATTLE', 'KING OF CURSES SUKUNA — FIGHT!', 2400, '#ff3f34');
+    showTopMessage('BOSS BATTLE', 'CRISTIANO RONALDO [CR7 BOSS] — KHELA HOBE!', 2400, '#f1c40f');
   } else {
     showTopMessage(rText, isOnlineFriend ? '1v1 FRIEND DUEL — FIGHT!' : 'FIGHT!', 2000, '#ffa502');
   }
@@ -3092,6 +3279,13 @@ function updateAndDrawCharacterGrab(ctx, w, groundY) {
     ctx.beginPath();
     ctx.moveTo(isP1 ? x1 : x2, groundY - 58);
     ctx.lineTo(tx, ty);
+    ctx.stroke();
+  } else if (g.fighterId === 'ronaldo') {
+    // CR7 Golden-Cyan Overhead Volley Arc!
+    ctx.strokeStyle = '#f1c40f';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(isP1 ? x1 : x2, groundY - 62, 46, -Math.PI, 0);
     ctx.stroke();
   }
   ctx.restore();
@@ -3573,6 +3767,77 @@ function updateAndDrawAnimatedSuper(ctx, w, h, groundY) {
     ctx.restore();
     if (dropProg >= 0.90 && !s.hitApplied) applySuperImpact(s);
   }
+  // 7. RONALDO (video_1): CR7 ULTRA+ AERIAL PLASMA FOOTBALL VOLLEY CANNON!
+  else if (s.fighterId === 'ronaldo') {
+    ctx.fillStyle = 'rgba(8, 16, 26, 0.68)';
+    ctx.fillRect(0, 0, w, h);
+
+    // Stadium Championship Spotlight Beams
+    const spot = ctx.createLinearGradient(skyCasterX, 0, groundTargetX, groundY);
+    spot.addColorStop(0, 'rgba(241, 196, 15, 0.35)');
+    spot.addColorStop(1, 'rgba(0, 242, 254, 0.05)');
+    ctx.fillStyle = spot;
+    ctx.beginPath();
+    ctx.moveTo(skyCasterX - 60, 0);
+    ctx.lineTo(skyCasterX + 60, 0);
+    ctx.lineTo(groundTargetX + 120, groundY);
+    ctx.lineTo(groundTargetX - 120, groundY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rotating Golden CR7 Crown Halo behind floating Ronaldo
+    ctx.strokeStyle = '#f1c40f';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(skyCasterX, skyCasterY - 12, 48 + Math.sin(s.tickCount * 0.2) * 4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const footX = skyCasterX + s.dir * 34;
+    const footY = skyCasterY + 14;
+
+    if (progress < 0.44) {
+      // Phase 1: Charging Spinning Golden-Cyan Ultra+ Plasma Football at Ronaldo's foot!
+      const ballR = 14 + (progress / 0.44) * 14;
+      draw3DFootball(ctx, footX, footY, ballR, s.tickCount * 0.45, '#f1c40f');
+
+      // Electric charge rings converging onto the football
+      ctx.strokeStyle = '#00f2fe';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(footX, footY, ballR + 18 * (1 - ((s.tickCount % 12) / 12)), 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      // Phase 2: Ronaldo Kicks the Blazing Meteor Football straight down onto Opponent!
+      const shotProg = Math.min(1, (progress - 0.44) / 0.26);
+      const bx = footX + (groundTargetX - footX) * shotProg;
+      const by = footY + (groundTargetY - footY) * shotProg;
+
+      // Blazing Plasma Fire Trail behind the kicked football
+      ctx.strokeStyle = 'rgba(241, 196, 15, 0.78)';
+      ctx.lineWidth = 48;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(footX, footY); ctx.lineTo(bx, by); ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(0, 242, 254, 0.9)';
+      ctx.lineWidth = 22;
+      ctx.beginPath(); ctx.moveTo(footX, footY); ctx.lineTo(bx, by); ctx.stroke();
+
+      // Supersonic Shock Rings along the ball trajectory
+      for (let sr_i = 1; sr_i <= 3; sr_i++) {
+        const rp = ((s.tickCount * 0.08 + sr_i * 0.33) % 1) * shotProg;
+        const rx = footX + (groundTargetX - footX) * rp;
+        const ry = footY + (groundTargetY - footY) * rp;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(rx, ry, 30, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // Draw the giant blazing 3D Football smashing into the opponent!
+      draw3DFootball(ctx, bx, by, 28, s.tickCount * 0.75, '#00f2fe');
+
+      if (shotProg >= 0.85 && !s.hitApplied) applySuperImpact(s);
+    }
+  }
 
   ctx.restore();
 
@@ -3851,7 +4116,7 @@ function executePlayer2Action(type, p2JoyX, p2JoyY) {
       knockdown1 = 34;
       vy1 = -7.5;
       vx1 = -7.5;
-      if (isFinisher) showTopMessage(isBossBattle ? 'BOSS SUKUNA COMBO!' : FIGHTERS[p2Idx].name + ' COMBO', FIGHTERS[p2Idx].taunts[Math.floor(Math.random() * 3)], 1700, '#ff3f34');
+      if (isFinisher) showTopMessage(isBossBattle ? 'CR7 BOSS COMBO!' : FIGHTERS[p2Idx].name + ' COMBO', FIGHTERS[p2Idx].taunts[Math.floor(Math.random() * 3)], 1700, '#ff3f34');
     }
     if (!superUsed1) shakti1 = Math.min(100, shakti1 + 5);
     if (!superUsed2) shakti2 = Math.min(100, shakti2 + (isBossBattle ? 12 : 9));
@@ -4461,9 +4726,15 @@ function onRoundEnd(playerWonRound) {
   else p2Wins++;
   updateRoundDots();
 
-  const winnerName = playerWonRound ? FIGHTERS[p1Idx].name : (isBossBattle ? 'SUKUNA [BOSS]' : FIGHTERS[p2Idx].name);
+  const winnerName = playerWonRound ? FIGHTERS[p1Idx].name : (isBossBattle ? 'RONALDO [BOSS]' : FIGHTERS[p2Idx].name);
+  const isCpuRonaldoWin = (!isOnlineFriend && !playerWonRound && FIGHTERS[p2Idx].id === 'ronaldo');
 
-  playClip(NARRATOR_CLIPS.gk, 'heavy');
+  if (isCpuRonaldoWin) {
+    state2 = 'siuuu';
+    playClip(ronaldoWinAudio, 'heavy');
+  } else {
+    playClip(NARRATOR_CLIPS.gk, 'heavy');
+  }
 
   if (currentRound === 1) {
     showTopMessage('GHEE KHATAM!', winnerName + ' WINS ROUND 1 — GET READY FOR ROUND 2!', 2700, '#ff4757');

@@ -173,7 +173,7 @@
 
   .center-card {
     flex: 1;
-    max-width: 470px;
+    max-width: 495px;
     height: 100%;
     max-height: 265px;
     background: var(--panel-dark);
@@ -227,9 +227,9 @@
 
   .portrait-grid {
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    gap: 3px;
-    min-height: 62px;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 2px;
+    min-height: 58px;
     flex-shrink: 0;
     align-items: center;
   }
@@ -258,9 +258,10 @@
     background: radial-gradient(circle at top, #31253b, #16111c);
   }
   .p-slot b {
-    font-size: 0.52rem;
+    font-size: 0.44rem;
     display: block;
-    margin-top: 2px;
+    margin-top: 1px;
+    white-space: nowrap;
     color: #f5deb3;
     letter-spacing: 0.2px;
   }
@@ -551,13 +552,13 @@
     height: 100%;
     width: 100%;
     background: linear-gradient(180deg, #ffeaa7, #f39c12);
-    transition: width 0.14s ease-out;
+    transition: width 0.08s linear;
   }
   .hp-fill-2 {
     height: 100%;
     width: 100%;
     background: linear-gradient(180deg, #ffeaa7, #f39c12);
-    transition: width 0.14s ease-out;
+    transition: width 0.08s linear;
     float: right;
   }
   .hp-fill-2.boss-hp {
@@ -987,7 +988,7 @@
   <div class="modal-box">
     <div class="modal-title">HOW TO PLAY</div>
     <div class="howto-inner">
-      <div><b>Stick</b> move &middot; <b>&uarr;</b> jump &middot; <b>&darr;</b> crouch &middot; <b>hold back</b> to block | <b>PUNCH</b> (Hand Combo) &middot; <b>KICK</b> (Flying Roundhouse) &middot; <b>GRAB</b> (Lift + Unique Throw!) &middot; <b>SUPER</b> (1x Per Round — 2x Total in Round 1 &amp; Round 2!)</div>
+      <div><b>Stick</b> move &middot; <b>&uarr;</b> jump &middot; <b>&darr;</b> crouch &middot; <b>hold back</b> to block | <b>PUNCH</b> (Hand Combo) &middot; <b>KICK</b> (Flying Roundhouse) &middot; <b>GRAB</b> (Lift + Unique Throw!) &middot; <b>SUPER</b> (1x Per Round — Deals 20% HP Damage!)</div>
       <div style="margin-top:6px;"><b>Specials</b> &rarr; PUNCH &middot; &rarr; KICK &middot; &darr; KICK sweep | <b>Combos</b> P,P,P &middot; P,P,K &middot; P,K,K &middot; K,K</div>
     </div>
     <button class="btn-got" onclick="toggleModal('howto-modal', false)">GOT IT</button>
@@ -1087,7 +1088,8 @@ const VOICE_CLIPS = {
   luffy:   loadAudioFile('luffy.m4a',         false, 1.0),
   sukuna:  loadAudioFile('sukuna.m4a',        false, 1.0),
   ronaldo: loadAudioFile('ronaldo_super.m4a', false, 1.0),
-  denji:   loadAudioFile('denji.m4a',         false, 1.0)
+  denji:   loadAudioFile('denji.m4a',         false, 1.0),
+  dolli:   loadAudioFile('dolli.m4a',         false, 1.0)
 };
 const ronaldoWinAudio = loadAudioFile('ronaldo_win.m4a', false, 1.0);
 
@@ -1342,6 +1344,18 @@ const FIGHTERS = [
     aura: '#ff4757',
     superColor: '#ff3f34',
     superDurationMs: 7100
+  },
+  {
+    id: 'dolli',
+    name: 'DOLLI',
+    fullName: 'DOLLI [CHAI KING]',
+    superName: 'ROYAL MASALA CHAI OVERDRIVE',
+    grabName: 'BOILING CHAI SPLASH SLAM',
+    superQuote: 'Dolli ki special garam masala chai — ek ghoont mein kaam tamaam!',
+    taunts: ['Ek cup special chai piyoge?', 'Dolli ka style hai boss!', 'Garam garam masala chai!'],
+    aura: '#ff9f43',
+    superColor: '#2ecc71',
+    superDurationMs: 6500
   }
 ];
 
@@ -1409,40 +1423,78 @@ let localChan = null;
 const myClientId = 'sad_' + Math.random().toString(36).slice(2, 10);
 let remoteJoyX = 0, remoteJoyY = 0;
 
-// Smooth 60FPS Network Interpolation & Prediction State for Guest
+// WebRTC Direct P2P UDP DataChannels (Zero Head-of-Line Blocking on Jio/Airtel/Vi!)
+let rtcPc = null;
+let dcFast = null; // unordered, maxRetransmits: 0 -> ss / gi state streaming
+let dcRel = null;  // ordered, reliable -> trigger_super / trigger_grab / grab_cancel / round_end / ping / pong
+let isP2PActive = false;
+let pendingIceCands = [];
+let pendingOfferSdp = null;
+
+// Smooth 60FPS Network Interpolation & Velocity Prediction State
 let netTargetX1 = 180, netTargetX2 = 540, netTargetY1 = 0, netTargetY2 = 0;
-let netVx1 = 0, netVx2 = 0, netVy1 = 0, netVy2 = 0;
+let netVx1 = 0, netVx2 = 0, netWalkVx1 = 0;
 let lastSentJx = 0, lastSentJy = 0, lastInputSentAt = 0;
-let currentPingMs = 35;
+let currentPingMs = 30;
+let hostSyncSeq = 0, lastRecvSyncSeq = -1;
 
 // Simultaneous Grab Cancel Window Timestamps
 let p1GrabPressTime = 0;
 let p2GrabPressTime = 0;
+
+// Cached DOM Refs for Zero-Reflow 60FPS Updates
+let _domCached = false;
+let elCanvas, ctx2d, elHp1, elHp2, elSh1, elSh2, elShLbl1, elShLbl2, elBtnSuper, elTimer, elPingBadge, elPingDot, elPingText;
+let _lastHp1W = -1, _lastHp2W = -1, _lastSh1W = -1, _lastSh2W = -1, _lastSh1Txt = '', _lastSh2Txt = '', _lastSuperCls = '';
+
+function ensureDomCache() {
+  if (_domCached && elCanvas) return;
+  elCanvas = document.getElementById('game-canvas');
+  ctx2d = elCanvas ? elCanvas.getContext('2d') : null;
+  elHp1 = document.getElementById('hp-1');
+  elHp2 = document.getElementById('hp-2');
+  elSh1 = document.getElementById('shakti-1');
+  elSh2 = document.getElementById('shakti-2');
+  elShLbl1 = document.getElementById('shakti-lbl-1');
+  elShLbl2 = document.getElementById('shakti-lbl-2');
+  elBtnSuper = document.getElementById('btn-super');
+  elTimer = document.getElementById('timer');
+  elPingBadge = document.getElementById('ping-badge');
+  elPingDot = document.getElementById('ping-dot');
+  elPingText = document.getElementById('ping-text');
+  _domCached = true;
+}
 
 const WSS_BROKERS = [
   'wss://broker.emqx.io:8084/mqtt',
   'wss://broker.hivemq.com:8884/mqtt'
 ];
 
+const ICE_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ]
+};
+
 function updatePingUI(ms) {
   currentPingMs = Math.max(1, Math.min(999, Math.round(ms)));
-  const badge = document.getElementById('ping-badge');
-  const dot = document.getElementById('ping-dot');
-  const txt = document.getElementById('ping-text');
-  if (!badge || !dot || !txt) return;
+  ensureDomCache();
+  if (!elPingBadge || !elPingDot || !elPingText) return;
   if (!isOnlineFriend || !isRunning) {
-    badge.style.display = 'none';
+    elPingBadge.style.display = 'none';
     return;
   }
-  badge.style.display = 'flex';
-  txt.innerText = 'PING: ' + currentPingMs + ' ms';
+  elPingBadge.style.display = 'flex';
+  const modeTag = isP2PActive ? 'P2P ' : 'NET ';
+  elPingText.innerText = modeTag + currentPingMs + ' ms';
   let col = '#2ecc71';
-  if (currentPingMs > 180) col = '#ff4757';
-  else if (currentPingMs > 95) col = '#ffa502';
-  badge.style.color = col;
-  badge.style.borderColor = col;
-  dot.style.background = col;
-  dot.style.boxShadow = '0 0 6px ' + col;
+  if (currentPingMs > 160) col = '#ff4757';
+  else if (currentPingMs > 85) col = '#ffa502';
+  elPingBadge.style.color = col;
+  elPingBadge.style.borderColor = col;
+  elPingDot.style.background = col;
+  elPingDot.style.boxShadow = '0 0 6px ' + col;
 }
 
 function setFriendStatus(msg, col) {
@@ -1451,6 +1503,101 @@ function setFriendStatus(msg, col) {
     el.innerText = msg;
     el.style.color = col || '#2ecc71';
   }
+}
+
+function flushPendingIce() {
+  if (!rtcPc || !rtcPc.remoteDescription) return;
+  while (pendingIceCands.length > 0) {
+    const c = pendingIceCands.shift();
+    rtcPc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+  }
+}
+
+function handleRtcOffer(sdp) {
+  if (!rtcPc) {
+    pendingOfferSdp = sdp;
+    return;
+  }
+  rtcPc.setRemoteDescription(new RTCSessionDescription(sdp))
+    .then(() => {
+      flushPendingIce();
+      return rtcPc.createAnswer();
+    })
+    .then((ans) => rtcPc.setLocalDescription(ans).then(() => sendSignalPacket({ type: 'rtc_answer', sdp: ans })))
+    .catch(() => {});
+}
+
+function setupRtcPeer(asInitiator) {
+  if (typeof RTCPeerConnection === 'undefined') return;
+  try {
+    if (rtcPc) { try { rtcPc.close(); } catch (e) {} }
+    rtcPc = new RTCPeerConnection(ICE_CONFIG);
+    pendingIceCands = [];
+    isP2PActive = false;
+
+    const wireChannel = (dc, isFast) => {
+      dc.onopen = () => {
+        if (isFast) {
+          isP2PActive = true;
+          updatePingUI(currentPingMs);
+        }
+      };
+      dc.onclose = () => {
+        if (isFast) {
+          isP2PActive = false;
+          updatePingUI(currentPingMs);
+        }
+      };
+      dc.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg && msg.i !== myClientId) handleNetPacket(msg);
+        } catch (e) {}
+      };
+    };
+
+    rtcPc.onicecandidate = (ev) => {
+      if (ev.candidate) {
+        sendSignalPacket({ type: 'rtc_ice', cand: ev.candidate });
+      }
+    };
+
+    rtcPc.onconnectionstatechange = () => {
+      if (rtcPc && (rtcPc.connectionState === 'failed' || rtcPc.connectionState === 'disconnected')) {
+        isP2PActive = false;
+        updatePingUI(currentPingMs);
+      }
+    };
+
+    if (asInitiator) {
+      dcFast = rtcPc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 });
+      dcRel  = rtcPc.createDataChannel('rel',  { ordered: true });
+      wireChannel(dcFast, true);
+      wireChannel(dcRel, false);
+      rtcPc.createOffer().then((offer) => {
+        return rtcPc.setLocalDescription(offer).then(() => {
+          sendSignalPacket({ type: 'rtc_offer', sdp: offer });
+        });
+      }).catch(() => {});
+    } else {
+      rtcPc.ondatachannel = (ev) => {
+        if (ev.channel.label === 'fast') {
+          dcFast = ev.channel;
+          wireChannel(dcFast, true);
+        } else {
+          dcRel = ev.channel;
+          wireChannel(dcRel, false);
+        }
+      };
+      if (pendingOfferSdp) {
+        const sdp = pendingOfferSdp;
+        pendingOfferSdp = null;
+        handleRtcOffer(sdp);
+      } else {
+        sendSignalPacket({ type: 'rtc_ready' });
+      }
+    }
+  } catch (e) {}
 }
 
 function encodeVarInt(len) {
@@ -1549,7 +1696,7 @@ function connectRoomRelay(roomCode, asHost, brokerIdx) {
           } else {
             setFriendStatus('Connected! Joining friend room ' + roomCode + '...', '#00f2fe');
             clearInterval(guestHelloTimer);
-            const sendHello = () => sendNetPacket({ type: 'guest_hello', fighterIdx: p1Idx });
+            const sendHello = () => sendSignalPacket({ type: 'guest_hello', fighterIdx: p1Idx });
             sendHello();
             guestHelloTimer = setInterval(sendHello, 1100);
           }
@@ -1584,7 +1731,7 @@ function connectRoomRelay(roomCode, asHost, brokerIdx) {
   }
 }
 
-function sendNetPacket(obj) {
+function sendSignalPacket(obj) {
   obj.i = myClientId;
   const jsonStr = JSON.stringify(obj);
   if (mqttWs && mqttWs.readyState === WebSocket.OPEN && activeRoomCode) {
@@ -1597,6 +1744,51 @@ function sendNetPacket(obj) {
   }
 }
 
+function sendNetPacket(obj, reliable) {
+  obj.i = myClientId;
+  const jsonStr = JSON.stringify(obj);
+  // Prefer Direct P2P UDP WebRTC DataChannel whenever open!
+  const dc = reliable ? dcRel : dcFast;
+  if (dc && dc.readyState === 'open') {
+    try {
+      dc.send(jsonStr);
+      return;
+    } catch (e) {}
+  }
+  if (dcRel && dcRel.readyState === 'open') {
+    try {
+      dcRel.send(jsonStr);
+      return;
+    } catch (e) {}
+  }
+  // Fallback seamlessly to MQTT WSS / local BroadcastChannel
+  if (mqttWs && mqttWs.readyState === WebSocket.OPEN && activeRoomCode) {
+    try {
+      mqttWs.send(buildMqttPublish('shadowanimeduel/room/' + activeRoomCode, jsonStr));
+    } catch (e) {}
+  }
+  if (localChan) {
+    try { localChan.postMessage(obj); } catch (e) {}
+  }
+}
+
+function flushGuestJoystick(forceZero) {
+  if (!isOnlineFriend || isHost || !isRunning) return;
+  const qx = forceZero ? 0 : +joyX.toFixed(2);
+  const qy = forceZero ? 0 : +joyY.toFixed(2);
+  const now = performance.now();
+  const minGap = isP2PActive ? 32 : 70;
+  if (!forceZero && Math.abs(qx - lastSentJx) < 0.09 && Math.abs(qy - lastSentJy) < 0.09 && (now - lastInputSentAt < 180)) {
+    return;
+  }
+  if (!forceZero && (now - lastInputSentAt < minGap)) return;
+  const cw = (elCanvas && elCanvas.width) || window.innerWidth;
+  lastSentJx = qx;
+  lastSentJy = qy;
+  lastInputSentAt = now;
+  sendNetPacket({ type: 'gi', x: qx, y: qy, X: +(x2 / cw).toFixed(3) }, false);
+}
+
 function cleanupNetwork() {
   clearInterval(netSyncTimer);
   clearInterval(mqttPingTimer);
@@ -1606,37 +1798,53 @@ function cleanupNetwork() {
   mqttPingTimer = null;
   guestHelloTimer = null;
   rttPingTimer = null;
-  if (mqttWs) {
-    try { mqttWs.close(); } catch (e) {}
-    mqttWs = null;
-  }
-  if (localChan) {
-    try { localChan.close(); } catch (e) {}
-    localChan = null;
-  }
+  isP2PActive = false;
+  pendingIceCands = [];
+  pendingOfferSdp = null;
+  if (dcFast) { try { dcFast.close(); } catch (e) {} dcFast = null; }
+  if (dcRel)  { try { dcRel.close();  } catch (e) {} dcRel  = null; }
+  if (rtcPc)  { try { rtcPc.close();  } catch (e) {} rtcPc  = null; }
+  if (mqttWs) { try { mqttWs.close(); } catch (e) {} mqttWs = null; }
+  if (localChan) { try { localChan.close(); } catch (e) {} localChan = null; }
   isOnlineFriend = false;
   isHost = true;
   activeRoomCode = '';
-  const badge = document.getElementById('ping-badge');
-  if (badge) badge.style.display = 'none';
+  ensureDomCache();
+  if (elPingBadge) elPingBadge.style.display = 'none';
 }
 
 function handleNetPacket(msg) {
   if (!msg || !msg.type) return;
 
   if (msg.type === 'ping') {
-    sendNetPacket({ type: 'pong', ts: msg.ts });
+    sendNetPacket({ type: 'pong', ts: msg.ts }, true);
   } else if (msg.type === 'pong') {
     const rtt = performance.now() - msg.ts;
     updatePingUI(rtt);
+  } else if (msg.type === 'rtc_ready' && isHost) {
+    if (!rtcPc) setupRtcPeer(true);
+  } else if (msg.type === 'rtc_offer' && !isHost) {
+    handleRtcOffer(msg.sdp);
+  } else if (msg.type === 'rtc_answer' && isHost && rtcPc) {
+    rtcPc.setRemoteDescription(new RTCSessionDescription(msg.sdp))
+      .then(() => flushPendingIce())
+      .catch(() => {});
+  } else if (msg.type === 'rtc_ice' && msg.cand) {
+    if (rtcPc && rtcPc.remoteDescription) {
+      rtcPc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(() => {});
+    } else {
+      pendingIceCands.push(msg.cand);
+    }
   } else if (msg.type === 'guest_hello' && isHost && !isRunning) {
     p2Idx = msg.fighterIdx;
     renderLobby();
-    sendNetPacket({ type: 'start_match', p1Idx: p1Idx, p2Idx: p2Idx, stageIdx: stageIdx });
+    sendSignalPacket({ type: 'start_match', p1Idx: p1Idx, p2Idx: p2Idx, stageIdx: stageIdx });
     toggleModal('friend-modal', false);
     isOnlineFriend = true;
     isHost = true;
     startMatchSeries();
+    // Safety fallback if rtc_ready is delayed
+    setTimeout(() => { if (isOnlineFriend && isHost && !rtcPc) setupRtcPeer(true); }, 650);
   } else if (msg.type === 'start_match' && !isHost && !isRunning) {
     clearInterval(guestHelloTimer);
     p1Idx = msg.p1Idx;
@@ -1646,29 +1854,37 @@ function handleNetPacket(msg) {
     toggleModal('friend-modal', false);
     isOnlineFriend = true;
     isHost = false;
+    setupRtcPeer(false);
     startMatchSeries();
   } else if (msg.type === 'gi' && isHost) {
     remoteJoyX = msg.x || 0;
     remoteJoyY = msg.y || 0;
     if (typeof msg.X === 'number' && knockdown2 === 0 && stun2 === 0 && !activeGrab && !activeSuper) {
-      const cw = document.getElementById('game-canvas').width || window.innerWidth;
+      const cw = (elCanvas && elCanvas.width) || window.innerWidth;
       const guestX = Math.max(x1 + 65, Math.min(cw - 45, msg.X * cw));
-      x2 += (guestX - x2) * 0.65;
+      x2 += (guestX - x2) * 0.72;
     }
     if (msg.a) {
       executePlayer2Action(msg.a, remoteJoyX, remoteJoyY);
     }
   } else if (msg.type === 'ss' && !isHost) {
-    const w = document.getElementById('game-canvas').width || window.innerWidth;
+    // Discard out-of-order UDP packets cleanly!
+    if (typeof msg.q === 'number') {
+      if (msg.q < lastRecvSyncSeq && (lastRecvSyncSeq - msg.q) < 500) return;
+      lastRecvSyncSeq = msg.q;
+    }
+    ensureDomCache();
+    const w = (elCanvas && elCanvas.width) || window.innerWidth;
     netTargetX1 = msg.x * w;
     netTargetX2 = msg.X * w;
     netTargetY1 = msg.y;
     netTargetY2 = msg.Y;
     netVx1 = msg.u || 0;
     netVx2 = msg.U || 0;
+    netWalkVx1 = msg.w || 0;
 
-    if (Math.abs(x1 - netTargetX1) > 85) x1 = netTargetX1;
-    if ((msg.K > 0 || activeGrab || activeSuper) && Math.abs(x2 - netTargetX2) > 40) {
+    if (Math.abs(x1 - netTargetX1) > 105) x1 = netTargetX1;
+    if ((msg.K > 0 || activeGrab || activeSuper) && Math.abs(x2 - netTargetX2) > 45) {
       x2 = netTargetX2;
     }
 
@@ -1688,9 +1904,22 @@ function handleNetPacket(msg) {
     knockdown2 = msg.K;
     isBlocking1 = !!msg.b;
     isCrouching1 = !!msg.c;
-    timer = msg.t;
-    document.getElementById('timer').innerText = timer;
+    if (timer !== msg.t) {
+      timer = msg.t;
+      if (elTimer) elTimer.innerText = timer;
+    }
     updateHUD();
+  } else if (msg.type === 'fx' && !isHost) {
+    ensureDomCache();
+    const cw = (elCanvas && elCanvas.width) || window.innerWidth;
+    const ch = (elCanvas && elCanvas.height) || window.innerHeight;
+    const gy = ch - 56;
+    const fxX = msg.x * cw;
+    spawnSparks(fxX, gy - 54, msg.col || '#ffeaa7');
+    if (msg.hvy) shockwaves.push({ x: fxX, y: gy - 54, r: 10, color: msg.col || '#ffeaa7', life: 20 });
+    if (msg.txt) addPopup(fxX, gy - 102, msg.txt, msg.col || '#ffeaa7');
+    if (msg.shk) shakeFrames = msg.shk;
+    playClip(hitAudio, msg.hvy ? 'heavy' : 'hit');
   } else if (msg.type === 'trigger_super' && !isHost) {
     triggerAnimatedSuper(msg.owner);
   } else if (msg.type === 'trigger_grab' && !isHost) {
@@ -1710,7 +1939,7 @@ function openFriendModal() {
   document.getElementById('friend-host-view').style.display = 'none';
   document.getElementById('room-code').value = '';
   document.getElementById('btn-join-room').style.display = 'none';
-  setFriendStatus('Create a room or enter your friend\'s code', '#2ecc71');
+  setFriendStatus("Create a room or enter your friend's code", '#2ecc71');
   toggleModal('friend-modal', true);
 }
 
@@ -1725,7 +1954,7 @@ function onCodeInput() {
   } else {
     joinBtn.style.display = 'none';
     createSec.style.display = 'block';
-    setFriendStatus('Create a room or enter your friend\'s code', '#2ecc71');
+    setFriendStatus("Create a room or enter your friend's code", '#2ecc71');
   }
 }
 
@@ -1765,7 +1994,7 @@ function joinOnlineRoom() {
   initAudio();
   const code = document.getElementById('room-code').value.trim().toUpperCase();
   if (code.length !== 4) {
-    setFriendStatus('Please enter all 4 characters of your friend\'s code!', '#ff4757');
+    setFriendStatus("Please enter all 4 characters of your friend's code!", '#ff4757');
     return;
   }
   cleanupNetwork();
@@ -1894,6 +2123,138 @@ function draw3DLimb(ctx, x1, y1, x2, y2, w1, w2, baseCol, hiCol, shadowCol, fold
 }
 
 
+
+
+function drawImpactStar(ctx, ix, iy, radius, color, angle) {
+  ctx.save();
+  ctx.translate(ix, iy);
+  ctx.rotate(angle);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  const spikes = 10;
+  for (let i = 0; i < spikes * 2; i++) {
+    const r = (i % 2 === 0) ? radius : radius * 0.36;
+    const a = (i / (spikes * 2)) * Math.PI * 2;
+    if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSteamingKettle(ctx, kx, ky, scale, tilt, t) {
+  ctx.save();
+  ctx.translate(kx, ky);
+  ctx.scale(scale, scale);
+  ctx.rotate(tilt);
+
+  const aura = ctx.createRadialGradient(0, 0, 8, 0, 0, 44);
+  aura.addColorStop(0, 'rgba(255, 165, 2, 0.55)');
+  aura.addColorStop(0.55, 'rgba(255, 120, 20, 0.20)');
+  aura.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = 4.2;
+  ctx.beginPath();
+  ctx.arc(-2, -16, 17, Math.PI * 0.95, Math.PI * 2.05);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#e67e22';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(16, 4);
+  ctx.quadraticCurveTo(28, -2, 33, -12);
+  ctx.stroke();
+  ctx.strokeStyle = '#ffeaa7';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(17, 2);
+  ctx.quadraticCurveTo(27, -3, 32, -12);
+  ctx.stroke();
+
+  const bodyGrad = ctx.createRadialGradient(-5, -5, 3, 0, 2, 22);
+  bodyGrad.addColorStop(0, '#ffeaa7');
+  bodyGrad.addColorStop(0.45, '#e67e22');
+  bodyGrad.addColorStop(1, '#7a3308');
+  ctx.fillStyle = bodyGrad;
+  ctx.strokeStyle = '#f1c40f';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.ellipse(0, 3, 21, 17, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(-5, -1, 13, Math.PI * 1.15, Math.PI * 1.65);
+  ctx.stroke();
+
+  ctx.fillStyle = '#d4af37';
+  ctx.beginPath();
+  ctx.roundRect(-14, -15, 28, 5, 2.5);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, -18, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 250, 240, 0.65)';
+  for (let st = 0; st < 3; st++) {
+    const p = ((t * 0.08 + st * 0.33) % 1);
+    const sx = 33 + Math.sin(t * 0.15 + st) * 5;
+    const sy = -14 - p * 20;
+    ctx.globalAlpha = (1 - p) * 0.7;
+    ctx.beginPath(); ctx.arc(sx, sy, 3.5 + p * 5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1.0;
+
+  ctx.restore();
+}
+
+function drawKulhadCup(ctx, cx, cy, scale, angle, t) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.rotate(angle);
+
+  const kGrad = ctx.createLinearGradient(-8, 0, 8, 0);
+  kGrad.addColorStop(0, '#e07a5f');
+  kGrad.addColorStop(0.5, '#b85c38');
+  kGrad.addColorStop(1, '#6f321b');
+  ctx.fillStyle = kGrad;
+  ctx.strokeStyle = '#3b180b';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-8, -7);
+  ctx.lineTo(8, -7);
+  ctx.lineTo(5.5, 8);
+  ctx.lineTo(-5.5, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#f39c12';
+  ctx.beginPath();
+  ctx.ellipse(0, -7, 7.5, 2.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(0, -9);
+  ctx.quadraticCurveTo(Math.sin(t * 0.25) * 4, -14, 0, -19);
+  ctx.stroke();
+
+  ctx.restore();
+}
 
 function drawChainsawBlade(ctx, bx, by, length, width, angle, t) {
   ctx.save();
@@ -2064,7 +2425,7 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   const walkPhase = t * 0.16;
   // Dynamic Full Form levitation hover + fighting guard rhythm for ALL 8 characters!
   const guardBounce = Math.sin(t * 0.18) * 1.5;
-  const hoverLift = (isFull && !isCrouch && !isDown && (f.id === 'gojo' || f.id === 'goku' || f.id === 'ronaldo' || f.id === 'denji'))
+  const hoverLift = (isFull && !isCrouch && !isDown && (f.id === 'gojo' || f.id === 'goku' || f.id === 'ronaldo' || f.id === 'denji' || f.id === 'dolli'))
     ? (-5.0 + Math.sin(t * 0.16) * 3.0) : guardBounce;
   let hipY = -54 + breath + hoverLift;
   let torsoLean = 0.06;
@@ -2375,6 +2736,21 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
         ctx.lineTo(sx + (Math.random() - 0.5) * 16, sy - 10);
         ctx.stroke();
       }
+    } else if (f.id === 'dolli') {
+      // DOLLI CHAI KING FULL FORM: Indian Tricolor Energy Rings + Orbiting Steaming Brass Kettle & Kulhad Cup!
+      ctx.strokeStyle = '#ff9f43';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(0, hipY - 30, 44, 14, -0.25 + Math.sin(t * 0.08) * 0.1, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.ellipse(0, hipY - 30, 48, 16, 0.25, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#2ecc71';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(0, hipY - 30, 52, 18, Math.sin(t * 0.07) * 0.15, 0, Math.PI * 2); ctx.stroke();
+
+      const ka = t * 0.10;
+      drawSteamingKettle(ctx, Math.cos(ka) * 42, hipY - 22 + Math.sin(ka) * 14, 0.48, -0.25, t);
+      drawKulhadCup(ctx, -Math.cos(ka) * 42, hipY - 18 - Math.sin(ka) * 14, 0.72, Math.sin(t * 0.12) * 0.2, t);
     }
     ctx.restore();
   }
@@ -2385,7 +2761,14 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   let skin1 = '#ffe7cc', skin2 = '#d49b6a';
   let hair1 = '#222', hair2 = '#000', hairHi = '#777';
 
-  if (f.id === 'denji') {
+  if (f.id === 'dolli') {
+    // IMG_d324c77b: Crisp White Suit Blazer w/ Black Roaring Lion + Black Trousers + Warm Wheatish Skin + Black Swept Hair
+    pantBase = '#17171a'; pantHi = '#323238'; pantSh = '#070709'; pantFold = 'rgba(255,255,255,0.12)';
+    topBase = '#f8f9fa'; topHi = '#ffffff'; topSh = '#d6d8db'; topFold = 'rgba(0,0,0,0.12)';
+    beltCol = '#111111';
+    skin1 = '#d99a6c'; skin2 = '#a96c44';
+    hair1 = '#161114'; hair2 = '#090608'; hairHi = '#4a1b24';
+  } else if (f.id === 'denji') {
     // IMG_711a7ebb & Screenshot_20261213-102744: Crisp White Shirt, Charcoal-Black Trousers, Golden-Blonde Hair
     pantBase = '#1e242b'; pantHi = '#3b4452'; pantSh = '#0b0e12'; pantFold = 'rgba(255,255,255,0.16)';
     topBase = '#f1f5f9'; topHi = '#ffffff'; topSh = '#cbd5e1'; topFold = 'rgba(100,116,139,0.25)';
@@ -2478,7 +2861,18 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   draw3DLimb(ctx, bShX, bShY, bElX, bElY, 7.5, 6.4, armBase, armHi, armSh, topFold);
   draw3DLimb(ctx, bElX, bElY, bHandX, bHandY, 6.4, 5.4, armBase, armHi, armSh, topFold);
   draw3DHand(ctx, bHandX, bHandY, skin1, skin2, backHandPose);
-  if (f.id === 'denji' && (isFull || state === 'super')) {
+  if (f.id === 'dolli') {
+    // Voluminous swept-side long dark hair (IMG_d324c77b)
+    const sway = Math.sin(t * 0.16) * (isFull ? 4 : 1.5);
+    ctx.moveTo(-12.5, -16);
+    ctx.quadraticCurveTo(-18 - sway, -2, -10 - sway, 3);
+    ctx.lineTo(-9, -12);
+    ctx.lineTo(-14, -22);
+    ctx.quadraticCurveTo(-9, -33, 2, -32);
+    ctx.quadraticCurveTo(13, -31, 14, -18);
+    ctx.lineTo(11, -15);
+    ctx.quadraticCurveTo(2, -21, -8, -17);
+  } else if (f.id === 'denji' && (isFull || state === 'super')) {
     drawChainsawBlade(ctx, bElX, bElY, 34, 7.5, bUpperArmA + bForeArmA + Math.PI * 0.5, t);
   }
 
@@ -2507,7 +2901,28 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   ctx.fill();
   ctx.stroke();
 
-  if (f.id === 'denji') {
+  if (f.id === 'dolli') {
+    // Crisp White Open-Collar Shirt V-neck inside Blazer
+    ctx.fillStyle = '#e9ecef';
+    ctx.beginPath(); ctx.moveTo(-4, -38); ctx.lineTo(5, -38); ctx.lineTo(1, -18); ctx.closePath(); ctx.fill();
+    // Black Blazer Lapels + Buttons
+    ctx.strokeStyle = '#c4c8cc'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-4, -38); ctx.lineTo(1, -16); ctx.moveTo(5, -38); ctx.lineTo(1, -16); ctx.stroke();
+    ctx.fillStyle = '#111111';
+    ctx.beginPath(); ctx.arc(1, -12, 1.5, 0, Math.PI * 2); ctx.arc(1, -2, 1.5, 0, Math.PI * 2); ctx.fill();
+    // Iconic Black Roaring Lion Graphic on Left Half of White Blazer (IMG_d324c77b)!
+    ctx.fillStyle = '#111111';
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(2, -31); ctx.lineTo(10, -34); ctx.lineTo(8, -28); ctx.lineTo(12, -23);
+    ctx.lineTo(9, -18); ctx.lineTo(11, -12); ctx.lineTo(7, -8); ctx.lineTo(3, -11);
+    ctx.lineTo(5, -18); ctx.lineTo(2, -24);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(5.5, -24, 2.2, 1.5);
+    ctx.beginPath(); ctx.moveTo(3, -16); ctx.lineTo(7.5, -16); ctx.lineTo(5.5, -13); ctx.closePath(); ctx.fill();
+  } else if (f.id === 'denji') {
     // Crisp White Shirt Collar + Fluttering Black Tie (Screenshot_20261213-102744.png)
     ctx.fillStyle = '#111111';
     const tieFlutter = (isFull || state === 'super') ? Math.sin(t * 0.35) * 9 : Math.sin(t * 0.12) * 1.5;
@@ -2636,7 +3051,24 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   ctx.fill();
   ctx.stroke();
 
-  if (f.id === 'denji') {
+  if (f.id === 'dolli') {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(-6, -6, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#111111'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(2, -15.5); ctx.lineTo(10, -15); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(3.2, -13.5, 6.8, 3.8);
+    ctx.fillStyle = awakened ? '#ff9f43' : '#1e1612';
+    ctx.fillRect(6.2, -13.5, 3.4, 3.8);
+    // Thin moustache + soul patch beard (IMG_d324c77b)
+    ctx.fillStyle = '#111111';
+    ctx.beginPath();
+    ctx.roundRect(2.5, -6.5, 7.5, 1.8, 0.8);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(6.5, -1.8, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (f.id === 'denji') {
     if (!isFull && state !== 'super') {
       // Normal Form Denji (IMG_711a7ebb): Dark eyes + cheerful confident grin
       ctx.fillStyle = '#ffffff';
@@ -2785,6 +3217,12 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   ctx.strokeStyle = 'rgba(15, 18, 28, 0.75)';
   ctx.lineWidth = 1.1;
   ctx.beginPath();
+  if (f.id === 'dolli') {
+    // Dark Smartwatch on wrist (IMG_d324c77b)
+    ctx.fillStyle = '#111111';
+    ctx.strokeStyle = '#95a5a6'; ctx.lineWidth = 0.8;
+    ctx.roundRect(fHandX - 4.5, fHandY - 2, 4.5, 4.5, 1); ctx.fill(); ctx.stroke();
+  }
   if (f.id === 'denji' && (isFull || state === 'super')) {
     ctx.moveTo(0, -18);
   } else if (f.id === 'denji') {
@@ -2949,15 +3387,17 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
 function drawPortrait(canvas, fighter, isFull) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const bg = ctx.createRadialGradient(canvas.width * 0.5, canvas.height * 0.35, 2, canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.75);
-  bg.addColorStop(0, fighter.isBoss ? '#591616' : '#362742');
+  const cw = canvas.width, ch = canvas.height;
+  ctx.clearRect(0, 0, cw, ch);
+  const bg = ctx.createRadialGradient(cw * 0.5, ch * 0.35, 2, cw * 0.5, ch * 0.5, cw * 0.78);
+  bg.addColorStop(0, fighter.id === 'dolli' ? '#5c3310' : (fighter.isBoss ? '#591616' : '#362742'));
   bg.addColorStop(1, '#140e1a');
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, cw, ch);
 
+  const sc = (cw / 42) * 0.88;
   ctx.save();
-  ctx.scale(0.92, 0.92);
+  ctx.scale(sc, sc);
   drawAnimeCharacter(ctx, fighter, 23, 128, 1, 'idle', 2, isFull || false, false, false, false, 0);
   ctx.restore();
 }
@@ -2975,7 +3415,7 @@ function renderLobby() {
     if (f.isBoss) badges += '<span class="badge-corner b-boss">BOSS</span>';
     if (isP1) badges += '<span class="badge-corner b-p1">1P</span>';
     if (isP2) badges += '<span class="badge-corner b-p2">2P</span>';
-    slot.innerHTML = `${badges}<canvas width="34" height="34"></canvas><b>${f.name}</b>`;
+    slot.innerHTML = `${badges}<canvas width="32" height="32"></canvas><b>${f.name}</b>`;
     slot.onclick = () => {
       initAudio();
       if (pickTarget === 1) p1Idx = idx;
@@ -3050,19 +3490,27 @@ function updateJoystick(e) {
   joyKnob.style.transform = `translate(${kx}px, ${ky}px)`;
   joyX = kx / maxDist;
   joyY = ky / maxDist;
+  flushGuestJoystick(false);
 }
 
-joyZone.addEventListener('touchstart', updateJoystick, { passive: false });
-joyZone.addEventListener('touchmove', updateJoystick, { passive: false });
-joyZone.addEventListener('touchend', () => {
+function resetJoystick() {
   joyX = 0;
   joyY = 0;
   if (!isOnlineFriend || isHost) {
     isBlocking1 = false;
     isCrouching1 = false;
+  } else {
+    isBlocking2 = false;
+    isCrouching2 = false;
+    flushGuestJoystick(true);
   }
   joyKnob.style.transform = 'translate(0px, 0px)';
-});
+}
+
+joyZone.addEventListener('touchstart', updateJoystick, { passive: false });
+joyZone.addEventListener('touchmove', updateJoystick, { passive: false });
+joyZone.addEventListener('touchend', resetJoystick);
+joyZone.addEventListener('touchcancel', resetJoystick);
 
 function unlockAndLock() {
   initAudio();
@@ -3208,36 +3656,52 @@ function setupRound() {
   if (bgmEnabled && bgmAudio) {
     bgmAudio.play().catch(() => {});
   }
-  startSynthFallbackBgm();
-  gameLoop();
-
   netTargetX1 = x1;
   netTargetX2 = x2;
   netTargetY1 = 0;
   netTargetY2 = 0;
+
+  startSynthFallbackBgm();
+  gameLoop();
   p1GrabPressTime = 0;
   p2GrabPressTime = 0;
+
+  ensureDomCache();
+  lastRecvSyncSeq = -1;
+  hostSyncSeq = 0;
+  netWalkVx1 = 0;
+  _lastHp1W = -1; _lastHp2W = -1; _lastSh1W = -1; _lastSh2W = -1;
+  _lastSh1Txt = ''; _lastSh2Txt = ''; _lastSuperCls = '';
 
   if (isOnlineFriend) {
     updatePingUI(currentPingMs);
     rttPingTimer = setInterval(() => {
       if (isRunning && isOnlineFriend) {
-        sendNetPacket({ type: 'ping', ts: performance.now() });
+        sendNetPacket({ type: 'ping', ts: performance.now() }, true);
       }
-    }, 1500);
+    }, 1400);
 
+    let lastSsTime = 0;
     netSyncTimer = setInterval(() => {
       if (!isRunning) return;
+      const now = performance.now();
       if (isHost) {
-        const cw = document.getElementById('game-canvas').width || window.innerWidth;
+        const gap = isP2PActive ? 45 : 85;
+        if (now - lastSsTime < gap) return;
+        lastSsTime = now;
+        const cw = (elCanvas && elCanvas.width) || window.innerWidth;
+        const hw = (roundActive && knockdown1 === 0 && stun1 === 0 && !isCrouching1 && Math.abs(joyX) > 0.22 && !activeGrab && !activeSuper) ? +(joyX * 2.7).toFixed(2) : 0;
+        hostSyncSeq = (hostSyncSeq + 1) % 60000;
         sendNetPacket({
           type: 'ss',
+          q: hostSyncSeq,
           x: +(x1 / cw).toFixed(4),
           X: +(x2 / cw).toFixed(4),
           y: Math.round(y1),
           Y: Math.round(y2),
           u: +vx1.toFixed(1),
           U: +vx2.toFixed(1),
+          w: hw,
           h: hp1, H: hp2, m: maxHp1, M: maxHp2,
           s: shakti1, S: shakti2,
           d: superUsed1 ? 1 : 0, D: superUsed2 ? 1 : 0,
@@ -3247,20 +3711,11 @@ function setupRound() {
           b: isBlocking1 ? 1 : 0,
           c: isCrouching1 ? 1 : 0,
           t: timer
-        });
+        }, false);
       } else {
-        const cw = document.getElementById('game-canvas').width || window.innerWidth;
-        const qx = +joyX.toFixed(2);
-        const qy = +joyY.toFixed(2);
-        const now = performance.now();
-        if (Math.abs(qx - lastSentJx) >= 0.08 || Math.abs(qy - lastSentJy) >= 0.08 || (now - lastInputSentAt > 140 && (qx !== 0 || qy !== 0))) {
-          lastSentJx = qx;
-          lastSentJy = qy;
-          lastInputSentAt = now;
-          sendNetPacket({ type: 'gi', x: qx, y: qy, X: +(x2 / cw).toFixed(3) });
-        }
+        flushGuestJoystick(false);
       }
-    }, 80);
+    }, 30);
   } else {
     updatePingUI(0);
   }
@@ -3281,7 +3736,7 @@ function setupRound() {
     timer--;
     document.getElementById('timer').innerText = timer;
 
-    // Boss Sukuna slowly regenerates +1 HP every 3 seconds when not stunned!
+    // Boss Ronaldo slowly regenerates +1 HP every 3 seconds when not stunned!
     if (isBossBattle && timer % 3 === 0 && hp2 > 0 && hp2 < maxHp2 && stun2 === 0 && knockdown2 === 0) {
       hp2 = Math.min(maxHp2, hp2 + 1);
       updateHUD();
@@ -3317,7 +3772,7 @@ function cancelGrabClash() {
   p2GrabPressTime = 0;
 
   if (isOnlineFriend && isHost) {
-    sendNetPacket({ type: 'grab_cancel' });
+    sendNetPacket({ type: 'grab_cancel' }, true);
   }
 
   playClip(hitAudio, 'heavy');
@@ -3350,7 +3805,7 @@ function startCharacterGrab(ownerNum) {
   }
 
   if (isOnlineFriend && isHost) {
-    sendNetPacket({ type: 'trigger_grab', owner: ownerNum });
+    sendNetPacket({ type: 'trigger_grab', owner: ownerNum }, true);
   }
   const isP1 = ownerNum === 1;
   const attacker = isP1 ? FIGHTERS[p1Idx] : FIGHTERS[p2Idx];
@@ -3492,6 +3947,11 @@ function updateAndDrawCharacterGrab(ctx, w, groundY) {
     ctx.beginPath();
     ctx.arc(tx, ty, 30, g.frame * 0.4, g.frame * 0.4 + Math.PI * 1.5);
     ctx.stroke();
+  } else if (g.fighterId === 'dolli') {
+    ctx.strokeStyle = '#ff9f43';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(tx, ty, 32, g.frame * 0.35, g.frame * 0.35 + Math.PI * 1.5); ctx.stroke();
+    drawKulhadCup(ctx, tx + Math.cos(g.frame * 0.4) * 28, ty + Math.sin(g.frame * 0.4) * 18, 0.85, g.frame * 0.3, g.frame);
   }
   ctx.restore();
 
@@ -3539,7 +3999,7 @@ function triggerAnimatedSuper(ownerNum) {
   if (!isP1 && (superUsed2 || shakti2 < 100)) return;
 
   if (isOnlineFriend && isHost) {
-    sendNetPacket({ type: 'trigger_super', owner: ownerNum });
+    sendNetPacket({ type: 'trigger_super', owner: ownerNum }, true);
   }
 
   const attacker = isP1 ? FIGHTERS[p1Idx] : FIGHTERS[p2Idx];
@@ -3695,13 +4155,13 @@ function updateAndDrawAnimatedSuper(ctx, w, h, groundY) {
       const redX = orbX + Math.cos(s.tickCount * 0.25) * orbitDist;
       const redY = skyCasterY + Math.sin(s.tickCount * 0.25) * orbitDist;
 
-      ctx.shadowBlur = 30; ctx.shadowColor = '#00f2fe';
+      ctx.fillStyle = 'rgba(0, 242, 254, 0.28)'; ctx.beginPath(); ctx.arc(blueX, blueY, 32, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#00f2fe';
       ctx.beginPath(); ctx.arc(blueX, blueY, 18, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.arc(blueX, blueY, 8, 0, Math.PI * 2); ctx.fill();
 
-      ctx.shadowColor = '#ff3f34';
+      ctx.fillStyle = 'rgba(255, 63, 52, 0.28)'; ctx.beginPath(); ctx.arc(redX, redY, 32, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ff3f34';
       ctx.beginPath(); ctx.arc(redX, redY, 18, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
@@ -3733,7 +4193,7 @@ function updateAndDrawAnimatedSuper(ctx, w, h, groundY) {
       ctx.lineWidth = 22;
       ctx.beginPath(); ctx.moveTo(startBX, skyCasterY); ctx.lineTo(curX, curY); ctx.stroke();
 
-      ctx.shadowBlur = 52; ctx.shadowColor = '#e056fd';
+      ctx.fillStyle = 'rgba(224, 86, 253, 0.35)'; ctx.beginPath(); ctx.arc(curX, curY, 82, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#8e44ad';
       ctx.beginPath(); ctx.arc(curX, curY, 54, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
@@ -3788,7 +4248,7 @@ function updateAndDrawAnimatedSuper(ctx, w, h, groundY) {
       const fProg = Math.min(1, (progress - 0.62) / 0.22);
       const fx = skyCasterX + (groundTargetX - skyCasterX) * fProg;
       const fy = skyCasterY + (groundTargetY - skyCasterY) * fProg;
-      ctx.shadowBlur = 40; ctx.shadowColor = '#ff4757';
+      ctx.strokeStyle = 'rgba(255, 71, 87, 0.45)'; ctx.lineWidth = 68; ctx.beginPath(); ctx.moveTo(skyCasterX, skyCasterY); ctx.lineTo(fx, fy); ctx.stroke();
       ctx.strokeStyle = '#ff6b22';
       ctx.lineWidth = 44;
       ctx.beginPath(); ctx.moveTo(skyCasterX, skyCasterY); ctx.lineTo(fx, fy); ctx.stroke();
@@ -3804,7 +4264,7 @@ function updateAndDrawAnimatedSuper(ctx, w, h, groundY) {
     ctx.fillRect(0, 0, w, h);
 
     ctx.strokeStyle = '#ffa502';
-    ctx.shadowBlur = 28; ctx.shadowColor = '#ff4757';
+    ctx.strokeStyle = 'rgba(255, 71, 87, 0.38)'; ctx.lineWidth = 18; ctx.beginPath(); ctx.arc(skyCasterX, skyCasterY - 10, 56, 0, Math.PI * 2); ctx.stroke();
     ctx.lineWidth = 6;
     ctx.beginPath(); ctx.arc(skyCasterX, skyCasterY - 10, 52, 0, Math.PI * 2); ctx.stroke();
 
@@ -3850,7 +4310,7 @@ function updateAndDrawAnimatedSuper(ctx, w, h, groundY) {
     const handX = skyCasterX + s.dir * 26;
     if (progress < 0.55) {
       const r = 14 + (progress / 0.55) * 24;
-      ctx.shadowBlur = 35; ctx.shadowColor = '#00f2fe';
+      ctx.fillStyle = 'rgba(0, 242, 254, 0.3)'; ctx.beginPath(); ctx.arc(handX, skyCasterY, r + 16, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#00f2fe';
       ctx.beginPath(); ctx.arc(handX, skyCasterY, r, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
@@ -3860,7 +4320,7 @@ function updateAndDrawAnimatedSuper(ctx, w, h, groundY) {
       const curX = handX + (groundTargetX - handX) * beamProg;
       const curY = skyCasterY + (groundTargetY - skyCasterY) * beamProg;
 
-      ctx.shadowBlur = 42; ctx.shadowColor = '#00f2fe';
+      ctx.strokeStyle = 'rgba(0, 242, 254, 0.35)'; ctx.lineWidth = 92; ctx.beginPath(); ctx.moveTo(handX, skyCasterY); ctx.lineTo(curX, curY); ctx.stroke();
       ctx.strokeStyle = 'rgba(0, 210, 211, 0.9)';
       ctx.lineWidth = 60;
       ctx.lineCap = 'round';
@@ -3888,7 +4348,6 @@ function updateAndDrawAnimatedSuper(ctx, w, h, groundY) {
     ctx.fillRect(0, 0, w, h);
 
     ctx.strokeStyle = '#ff9f43';
-    ctx.shadowBlur = 22; ctx.shadowColor = '#ff9f43';
     ctx.lineWidth = 6;
     for (let tl = -4; tl <= 4; tl++) {
       ctx.beginPath();
@@ -3911,7 +4370,7 @@ function updateAndDrawAnimatedSuper(ctx, w, h, groundY) {
     ctx.save();
     ctx.translate(rx, ry);
     ctx.rotate(s.tickCount * 0.55);
-    ctx.shadowBlur = 35; ctx.shadowColor = '#00f2fe';
+    ctx.fillStyle = 'rgba(0, 242, 254, 0.3)'; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(0, 242, 254, 0.82)';
     for (let b = 0; b < 4; b++) {
       ctx.rotate(Math.PI / 2);
@@ -3953,7 +4412,7 @@ function updateAndDrawAnimatedSuper(ctx, w, h, groundY) {
 
     ctx.save();
     ctx.translate(fistX, fistY);
-    ctx.shadowBlur = 40; ctx.shadowColor = '#ff4757';
+    ctx.fillStyle = 'rgba(255, 71, 87, 0.3)'; ctx.beginPath(); ctx.arc(0, 0, 82, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#2d1418';
     ctx.strokeStyle = '#ff4757';
     ctx.lineWidth = 4.5;
@@ -4076,6 +4535,104 @@ function updateAndDrawAnimatedSuper(ctx, w, h, groundY) {
       if (diveProg >= 0.85 && !s.hitApplied) applySuperImpact(s);
     }
   }
+  // 9. DOLLI: ROYAL MASALA CHAI OVERDRIVE — EPIC POURING KETTLE & KULHAD TSUNAMI!
+  else if (s.fighterId === 'dolli') {
+    const bgTea = ctx.createLinearGradient(0, 0, 0, groundY);
+    bgTea.addColorStop(0, 'rgba(255, 130, 20, 0.72)');
+    bgTea.addColorStop(0.45, 'rgba(55, 25, 10, 0.78)');
+    bgTea.addColorStop(1, 'rgba(18, 110, 52, 0.78)');
+    ctx.fillStyle = bgTea;
+    ctx.fillRect(0, 0, w, h);
+
+    // Expanding Tricolor Masala Chakra Halo behind floating Dolli
+    const haloR = 54 + Math.sin(s.tickCount * 0.2) * 5;
+    ctx.strokeStyle = '#ff9f43'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(skyCasterX, skyCasterY - 6, haloR, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(skyCasterX, skyCasterY - 6, haloR + 10, s.tickCount * 0.08, s.tickCount * 0.08 + Math.PI * 1.4); ctx.stroke();
+    ctx.strokeStyle = '#2ecc71'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(skyCasterX, skyCasterY - 6, haloR + 20, -s.tickCount * 0.06, -s.tickCount * 0.06 + Math.PI * 1.6); ctx.stroke();
+
+    // Floating Spicy Tea Leaves, Elaichi & Saffron Strands drifting upward
+    for (let lf = 0; lf < 18; lf++) {
+      const lx = ((lf * 97 + s.tickCount * (lf % 2 === 0 ? 3 : -2)) % w + w) % w;
+      const ly = (groundY - (s.tickCount * 2.5 + lf * 55) % groundY);
+      ctx.fillStyle = lf % 3 === 0 ? '#2ecc71' : (lf % 3 === 1 ? '#ff9f43' : '#ffeaa7');
+      ctx.beginPath(); ctx.ellipse(lx, ly, 4.5, 2, s.tickCount * 0.1 + lf, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 5 Orbiting Terracotta Kulhad Teacups swirling around Dolli!
+    const numCups = 5;
+    for (let ci = 0; ci < numCups; ci++) {
+      const ca = s.tickCount * 0.14 + (ci / numCups) * Math.PI * 2;
+      const cx = skyCasterX + Math.cos(ca) * 76;
+      const cy = skyCasterY + Math.sin(ca) * 28;
+      drawKulhadCup(ctx, cx, cy, 0.95 + Math.sin(ca) * 0.18, Math.sin(s.tickCount * 0.18 + ci) * 0.35, s.tickCount);
+    }
+
+    // Phase 1: Giant Steaming Brass Kettle Materializes & Boils!
+    const kettleX = skyCasterX + s.dir * 64;
+    const kettleY = skyCasterY - 18;
+    const kScale = Math.min(1.65, 0.4 + (progress / 0.35) * 1.25);
+    const kTilt = progress < 0.40 ? Math.sin(s.tickCount * 0.35) * 0.08 : (s.dir * Math.min(0.95, (progress - 0.40) * 3.8));
+    drawSteamingKettle(ctx, kettleX, kettleY, kScale, kTilt, s.tickCount);
+
+    // Phase 2: COLOSSAL Boiling Golden Masala Chai Waterfall pouring from Sky onto Opponent!
+    if (progress >= 0.40) {
+      const pourProg = Math.min(1, (progress - 0.40) / 0.24);
+      const spoutX = kettleX + s.dir * 38;
+      const spoutY = kettleY + 22;
+      const curX = spoutX + (groundTargetX - spoutX) * pourProg;
+      const curY = spoutY + (groundTargetY + 12 - spoutY) * pourProg;
+
+      ctx.strokeStyle = 'rgba(255, 140, 20, 0.42)';
+      ctx.lineWidth = 76;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(spoutX, spoutY); ctx.lineTo(curX, curY); ctx.stroke();
+
+      ctx.strokeStyle = '#e67e22';
+      ctx.lineWidth = 42;
+      ctx.beginPath(); ctx.moveTo(spoutX, spoutY); ctx.lineTo(curX, curY); ctx.stroke();
+
+      ctx.strokeStyle = '#ffeaa7';
+      ctx.lineWidth = 18;
+      ctx.beginPath(); ctx.moveTo(spoutX, spoutY); ctx.lineTo(curX, curY); ctx.stroke();
+
+      for (let wr = 0; wr < 4; wr++) {
+        const wp = ((s.tickCount * 0.07 + wr * 0.25) % 1) * pourProg;
+        const rx = spoutX + (groundTargetX - spoutX) * wp;
+        const ry = spoutY + (groundTargetY + 12 - spoutY) * wp;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(rx, ry, 34, 12, 0.4 * s.dir, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      if (pourProg >= 0.80) {
+        const splashProg = Math.min(1, (progress - 0.58) / 0.35);
+        const splashW = 55 + splashProg * 140;
+        const splashH = 38 + Math.sin(splashProg * Math.PI) * 85;
+        ctx.fillStyle = 'rgba(243, 156, 18, 0.82)';
+        ctx.beginPath();
+        ctx.ellipse(groundTargetX, groundY, splashW, splashH * 0.65, 0, Math.PI, 0);
+        ctx.fill();
+
+        ctx.fillStyle = '#fff5d6';
+        for (let dr = 0; dr < 10; dr++) {
+          const da = -Math.PI + (dr / 9) * Math.PI;
+          const dx = groundTargetX + Math.cos(da) * (splashW * 0.9 + Math.sin(s.tickCount * 0.4 + dr) * 14);
+          const dy = groundY + Math.sin(da) * (splashH * 1.15);
+          ctx.beginPath(); ctx.arc(dx, dy, 8 + (dr % 3) * 4, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.beginPath(); ctx.arc(groundTargetX, groundY - 40, 48 + splashProg * 65, 0, Math.PI * 2); ctx.fill();
+
+        drawImpactStar(ctx, groundTargetX, groundTargetY, 44 + Math.sin(s.tickCount * 0.5) * 10, '#ffeaa7', s.tickCount * 0.12);
+
+        if (!s.hitApplied) applySuperImpact(s);
+      }
+    }
+  }
 
   ctx.restore();
 
@@ -4113,21 +4670,22 @@ function applySuperImpact(s) {
   }
 
   if (s.owner === 1) {
-    // 30% of maxHp2 (or 45 HP vs 240 HP Boss Sukuna so it's challenging!)
-    const superDmg = isBossBattle ? 45 : 30;
+    const superDmg = Math.max(1, Math.round(maxHp2 * 0.20));
     hp2 = Math.max(0, hp2 - superDmg);
     knockdown2 = 42;
     vx2 = 11.5;
     vy2 = -9.0;
-    addPopup(x2, groundY - 115, 'SUPER -' + superDmg, '#ffa502');
+    addPopup(x2, groundY - 118, 'SUPER -20% (-' + superDmg + ')', '#ffa502');
   } else {
-    const cpuSuperDmg = isBossBattle ? 36 : 30;
+    const cpuSuperDmg = Math.max(1, Math.round(maxHp1 * 0.20));
     hp1 = Math.max(0, hp1 - cpuSuperDmg);
     knockdown1 = 42;
     vx1 = -11.5;
     vy1 = -9.0;
-    addPopup(x1, groundY - 115, 'SUPER -' + cpuSuperDmg, '#ff4757');
+    addPopup(x1, groundY - 118, 'SUPER -20% (-' + cpuSuperDmg + ')', '#ff4757');
   }
+  screenFlashAlpha = 0.58;
+  screenFlashColor = attacker.aura;
   updateHUD();
 }
 
@@ -4360,7 +4918,13 @@ function executePlayer2Action(type, p2JoyX, p2JoyY) {
     if (!superUsed2) shakti2 = Math.min(100, shakti2 + (isBossBattle ? 12 : 9));
     shakeFrames = isFinisher ? 8 : 4;
     spawnSparks(x1, groundY - 56, FIGHTERS[p2Idx].aura);
+    if (isFinisher || actualMove === 'kick' || actualMove === 'sp_kick') {
+      shockwaves.push({ x: x1, y: groundY - 56, r: 10, color: FIGHTERS[p2Idx].aura, life: 18 });
+    }
     addPopup(x1, groundY - 102, '-' + finalDmg, '#ff4757');
+    if (isOnlineFriend && isHost) {
+      sendNetPacket({ type: 'fx', x: +(x1 / canvas.width).toFixed(3), col: FIGHTERS[p2Idx].aura, txt: '-' + finalDmg, shk: isFinisher ? 8 : 3, hvy: (isFinisher || actualMove === 'kick' || actualMove === 'sp_kick') ? 1 : 0 }, false);
+    }
     updateHUD();
   }
 }
@@ -4437,8 +5001,10 @@ function gameLoop(nowTs) {
   const dt = Math.min(2.2, Math.max(0.6, (ts - lastFrameTime) / 16.667));
   lastFrameTime = ts;
 
-  const canvas = document.getElementById('game-canvas');
-  const ctx = canvas.getContext('2d');
+  ensureDomCache();
+  const canvas = elCanvas;
+  const ctx = ctx2d;
+  if (!canvas || !ctx) return;
   const w = canvas.width;
   const h = canvas.height;
   const groundY = h - 56;
@@ -4501,9 +5067,11 @@ function gameLoop(nowTs) {
   } else {
     // GUEST 60FPS SMOOTH CLIENT-SIDE PREDICTION + DEAD-RECKONING INTERPOLATION (ZERO LAG!)
     if (!activeGrab && !activeSuper) {
-      netTargetX1 = Math.max(45, Math.min(w - 50, netTargetX1 + netVx1 * 0.5 * dt));
-      x1 += (netTargetX1 - x1) * 0.34;
-      y1 += (netTargetY1 - y1) * 0.38;
+      const hostVel = Math.abs(netVx1) > 0.3 ? netVx1 : netWalkVx1;
+      netTargetX1 = Math.max(45, Math.min(w - 50, netTargetX1 + hostVel * dt * 0.85));
+      const lerpAlpha = 1 - Math.pow(0.08, dt / 3.0);
+      x1 += (netTargetX1 - x1) * lerpAlpha;
+      y1 += (netTargetY1 - y1) * lerpAlpha;
 
       if (knockdown2 === 0 && stun2 === 0 && roundActive) {
         isCrouching2 = joyY > 0.52 && y2 === 0;
@@ -4659,6 +5227,9 @@ function gameLoop(nowTs) {
     ctx.beginPath();
     ctx.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2);
     ctx.stroke();
+    if (wv.life > 14) {
+      drawImpactStar(ctx, wv.x, wv.y, wv.r * 0.85, wv.color, wv.life * 0.16);
+    }
     ctx.restore();
     if (wv.life <= 0) shockwaves.splice(sw, 1);
   }
@@ -4684,8 +5255,22 @@ function gameLoop(nowTs) {
     if (pp.life <= 0) popups.splice(k, 1);
   }
 
-  // Screen Impact Flash overlay
+  // Anime Action Speed Lines & Impact Flash overlay on heavy finishers / Supers
   if (screenFlashAlpha > 0.01) {
+    if (screenFlashAlpha > 0.14) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, ' + Math.min(0.45, screenFlashAlpha) + ')';
+      ctx.lineWidth = 2;
+      const cx = (x1 + x2) * 0.5, cy = groundY - 58;
+      for (let sl = 0; sl < 16; sl++) {
+        const sa = (sl / 16) * Math.PI * 2 + tick * 0.08;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(sa) * 90, cy + Math.sin(sa) * 90);
+        ctx.lineTo(cx + Math.cos(sa) * w * 0.8, cy + Math.sin(sa) * w * 0.8);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     ctx.fillStyle = screenFlashColor;
     ctx.globalAlpha = screenFlashAlpha;
     ctx.fillRect(0, 0, w, h);
@@ -4759,7 +5344,8 @@ function doAction(type) {
     lastSentJx = +joyX.toFixed(2);
     lastSentJy = +joyY.toFixed(2);
     lastInputSentAt = performance.now();
-    sendNetPacket({ type: 'gi', x: lastSentJx, y: lastSentJy, a: type });
+    const _cw = (elCanvas && elCanvas.width) || window.innerWidth;
+    sendNetPacket({ type: 'gi', x: lastSentJx, y: lastSentJy, X: +(x2 / _cw).toFixed(3), a: type }, true);
 
     // Immediate local animation & SFX on Guest mobile for zero button delay!
     if (type === 'punch' || type === 'kick') {
@@ -4922,23 +5508,38 @@ function doAction(type) {
     }
     shakeFrames = comboName ? 9 : 4;
     spawnSparks(x2, groundY - 56, FIGHTERS[p1Idx].aura);
+    if (comboName || actualMove === 'kick' || actualMove === 'sp_kick') {
+      shockwaves.push({ x: x2, y: groundY - 56, r: 10, color: FIGHTERS[p1Idx].aura, life: 18 });
+    }
     addPopup(x2, groundY - 108, '-' + dmg, '#ffeaa7');
+    if (isOnlineFriend && isHost) {
+      sendNetPacket({ type: 'fx', x: +(x2 / canvas.width).toFixed(3), col: FIGHTERS[p1Idx].aura, txt: '-' + dmg, shk: comboName ? 8 : 3, hvy: (comboName || actualMove === 'kick' || actualMove === 'sp_kick') ? 1 : 0 }, false);
+    }
     updateHUD();
   }
 }
 
 function updateHUD() {
-  document.getElementById('hp-1').style.width = Math.max(0, Math.min(100, (hp1 / maxHp1) * 100)) + '%';
-  document.getElementById('hp-2').style.width = Math.max(0, Math.min(100, (hp2 / maxHp2) * 100)) + '%';
-  document.getElementById('shakti-1').style.width = (superUsed1 ? 0 : shakti1) + '%';
-  document.getElementById('shakti-2').style.width = (superUsed2 ? 0 : shakti2) + '%';
-  document.getElementById('shakti-lbl-1').innerText = superUsed1 ? 'USED (R' + currentRound + ')' : (shakti1 >= 100 ? 'SHAKTI READY!' : 'SHAKTI ' + shakti1 + '%');
-  document.getElementById('shakti-lbl-2').innerText = superUsed2 ? 'USED (R' + currentRound + ')' : (shakti2 >= 100 ? 'SHAKTI READY!' : 'SHAKTI ' + shakti2 + '%');
+  ensureDomCache();
+  const h1w = Math.max(0, Math.min(100, Math.round((hp1 / maxHp1) * 1000) / 10));
+  const h2w = Math.max(0, Math.min(100, Math.round((hp2 / maxHp2) * 1000) / 10));
+  const s1w = superUsed1 ? 0 : shakti1;
+  const s2w = superUsed2 ? 0 : shakti2;
+  const s1t = superUsed1 ? 'USED (R' + currentRound + ')' : (shakti1 >= 100 ? 'SHAKTI READY!' : 'SHAKTI ' + shakti1 + '%');
+  const s2t = superUsed2 ? 'USED (R' + currentRound + ')' : (shakti2 >= 100 ? 'SHAKTI READY!' : 'SHAKTI ' + shakti2 + '%');
+
+  if (h1w !== _lastHp1W && elHp1) { _lastHp1W = h1w; elHp1.style.width = h1w + '%'; }
+  if (h2w !== _lastHp2W && elHp2) { _lastHp2W = h2w; elHp2.style.width = h2w + '%'; }
+  if (s1w !== _lastSh1W && elSh1) { _lastSh1W = s1w; elSh1.style.width = s1w + '%'; }
+  if (s2w !== _lastSh2W && elSh2) { _lastSh2W = s2w; elSh2.style.width = s2w + '%'; }
+  if (s1t !== _lastSh1Txt && elShLbl1) { _lastSh1Txt = s1t; elShLbl1.innerText = s1t; }
+  if (s2t !== _lastSh2Txt && elShLbl2) { _lastSh2Txt = s2t; elShLbl2.innerText = s2t; }
 
   const mySuperReady = (isOnlineFriend && !isHost)
     ? (!superUsed2 && shakti2 >= 100)
     : (!superUsed1 && shakti1 >= 100);
-  document.getElementById('btn-super').className = mySuperReady ? 'arc-btn ready' : 'arc-btn';
+  const sCls = mySuperReady ? 'arc-btn ready' : 'arc-btn';
+  if (sCls !== _lastSuperCls && elBtnSuper) { _lastSuperCls = sCls; elBtnSuper.className = sCls; }
 
   if (roundActive && (!isOnlineFriend || isHost)) {
     if (hp2 <= 0) onRoundEnd(true);
@@ -4951,7 +5552,7 @@ function onRoundEnd(playerWonRound) {
   roundActive = false;
 
   if (isOnlineFriend && isHost) {
-    sendNetPacket({ type: 'round_end', p1Won: playerWonRound });
+    sendNetPacket({ type: 'round_end', p1Won: playerWonRound }, true);
   }
 
   clearTimeout(superSafetyTimeout);
@@ -5016,6 +5617,10 @@ function stopMatchLoops() {
     bgmAudio.currentTime = 0;
   }
   clearInterval(timerInterval);
+  clearInterval(netSyncTimer);
+  clearInterval(rttPingTimer);
+  netSyncTimer = null;
+  rttPingTimer = null;
   cancelAnimationFrame(animFrame);
 }
 </script>

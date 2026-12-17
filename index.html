@@ -2372,13 +2372,16 @@ function draw3DHand(ctx, hx, hy, skin1, skin2, poseType) {
   ctx.lineWidth = 1;
 
   if (poseType === 'gojo_sign') {
+    ctx.beginPath();
     ctx.roundRect(-3, -3, 6, 6, 2.5);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = skin1;
+    ctx.beginPath();
     ctx.roundRect(-2.5, -13, 2.4, 11, 1.2);
     ctx.fill();
     ctx.stroke();
+    ctx.beginPath();
     ctx.roundRect(0.5, -12, 2.4, 10, 1.2);
     ctx.fill();
     ctx.stroke();
@@ -2388,10 +2391,12 @@ function draw3DHand(ctx, hx, hy, skin1, skin2, poseType) {
     ctx.fill();
     ctx.stroke();
     for (let fg = -1; fg <= 1; fg++) {
+      ctx.beginPath();
       ctx.roundRect(2, fg * 2.5 - 1, 5.5, 2, 1);
       ctx.fill();
     }
   } else {
+    ctx.beginPath();
     ctx.roundRect(-4.5, -4, 9, 8, 3);
     ctx.fill();
     ctx.stroke();
@@ -2841,6 +2846,7 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   ctx.fillStyle = f.id === 'denji' ? '#ffffff' : f.id === 'ronaldo' ? '#f1c40f' : f.id === 'tanjiro' ? '#c0392b' : (f.id === 'luffy' || f.id === 'sukuna') ? skin2 : '#12151e';
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 1;
+  ctx.beginPath();
   ctx.roundRect(bAnkleX - 3, bAnkleY - 2, 14, 6, 3);
   ctx.fill();
   ctx.stroke();
@@ -2861,18 +2867,7 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   draw3DLimb(ctx, bShX, bShY, bElX, bElY, 7.5, 6.4, armBase, armHi, armSh, topFold);
   draw3DLimb(ctx, bElX, bElY, bHandX, bHandY, 6.4, 5.4, armBase, armHi, armSh, topFold);
   draw3DHand(ctx, bHandX, bHandY, skin1, skin2, backHandPose);
-  if (f.id === 'dolli') {
-    // Voluminous swept-side long dark hair (IMG_d324c77b)
-    const sway = Math.sin(t * 0.16) * (isFull ? 4 : 1.5);
-    ctx.moveTo(-12.5, -16);
-    ctx.quadraticCurveTo(-18 - sway, -2, -10 - sway, 3);
-    ctx.lineTo(-9, -12);
-    ctx.lineTo(-14, -22);
-    ctx.quadraticCurveTo(-9, -33, 2, -32);
-    ctx.quadraticCurveTo(13, -31, 14, -18);
-    ctx.lineTo(11, -15);
-    ctx.quadraticCurveTo(2, -21, -8, -17);
-  } else if (f.id === 'denji' && (isFull || state === 'super')) {
+  if (f.id === 'denji' && (isFull || state === 'super')) {
     drawChainsawBlade(ctx, bElX, bElY, 34, 7.5, bUpperArmA + bForeArmA + Math.PI * 0.5, t);
   }
 
@@ -2956,6 +2951,7 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.fillStyle = '#141824';
     ctx.strokeStyle = isFull ? '#00f2fe' : '#3a435c';
     ctx.lineWidth = 1.2;
+    ctx.beginPath();
     ctx.roundRect(-9.5, -45, 19, 9, 2);
     ctx.fill();
     ctx.stroke();
@@ -3133,6 +3129,7 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
       bfGrad.addColorStop(0.5, '#0d0e12');
       bfGrad.addColorStop(1, '#000000');
       ctx.fillStyle = bfGrad;
+      ctx.beginPath();
       ctx.roundRect(-11.5, -17.5, 24, 8.5, 2);
       ctx.fill();
     } else {
@@ -3218,12 +3215,17 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   ctx.lineWidth = 1.1;
   ctx.beginPath();
   if (f.id === 'dolli') {
-    // Dark Smartwatch on wrist (IMG_d324c77b)
-    ctx.fillStyle = '#111111';
-    ctx.strokeStyle = '#95a5a6'; ctx.lineWidth = 0.8;
-    ctx.roundRect(fHandX - 4.5, fHandY - 2, 4.5, 4.5, 1); ctx.fill(); ctx.stroke();
-  }
-  if (f.id === 'denji' && (isFull || state === 'super')) {
+    // Voluminous swept-side long dark hair (IMG_d324c77b)
+    const sway = Math.sin(t * 0.16) * (isFull ? 4 : 1.5);
+    ctx.moveTo(-12.5, -16);
+    ctx.quadraticCurveTo(-18 - sway, -2, -10 - sway, 3);
+    ctx.lineTo(-9, -12);
+    ctx.lineTo(-14, -22);
+    ctx.quadraticCurveTo(-9, -33, 2, -32);
+    ctx.quadraticCurveTo(13, -31, 14, -18);
+    ctx.lineTo(11, -15);
+    ctx.quadraticCurveTo(2, -21, -8, -17);
+  } else if (f.id === 'denji' && (isFull || state === 'super')) {
     ctx.moveTo(0, -18);
   } else if (f.id === 'denji') {
     ctx.moveTo(-13, -13); ctx.lineTo(-19, -24); ctx.lineTo(-10, -22);
@@ -3302,6 +3304,14 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.restore();
   }
 
+  if (f.id === 'dolli') {
+    // Dark Smartwatch on wrist (IMG_d324c77b)
+    ctx.fillStyle = '#111111';
+    ctx.strokeStyle = '#95a5a6'; ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.roundRect(fHandX - 4.5, fHandY - 2, 4.5, 4.5, 1);
+    ctx.fill(); ctx.stroke();
+  }
   if (f.id === 'denji' && (isFull || state === 'super')) {
     drawChainsawBlade(ctx, fElX, fElY, 38, 8.5, fUpperArmA + fForeArmA + Math.PI * 0.5, t);
   }
@@ -3367,6 +3377,7 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   ctx.fillStyle = (state === 'kick' || state === 'sp_kick' || state === 'sweep') ? f.aura : (f.id === 'denji' ? '#ffffff' : f.id === 'ronaldo' ? '#f1c40f' : f.id === 'tanjiro' ? '#c0392b' : (f.id === 'luffy' || f.id === 'sukuna') ? skin2 : '#12151e');
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 1;
+  ctx.beginPath();
   ctx.roundRect(fAnkleX - 3, fAnkleY - 2, 15, 6.5, 3);
   ctx.fill();
   ctx.stroke();
@@ -3398,7 +3409,9 @@ function drawPortrait(canvas, fighter, isFull) {
   const sc = (cw / 42) * 0.88;
   ctx.save();
   ctx.scale(sc, sc);
-  drawAnimeCharacter(ctx, fighter, 23, 128, 1, 'idle', 2, isFull || false, false, false, false, 0);
+  try {
+    drawAnimeCharacter(ctx, fighter, 23, 128, 1, 'idle', 2, isFull || false, false, false, false, 0);
+  } catch (e) { console.error('Portrait draw error:', fighter && fighter.id, e); }
   ctx.restore();
 }
 
@@ -3571,8 +3584,8 @@ function updateRoundDots() {
 
 function setupRound() {
   const canvas = document.getElementById('game-canvas');
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
+  canvas.width = window.innerWidth || document.documentElement.clientWidth || 800;
+  canvas.height = window.innerHeight || document.documentElement.clientHeight || 360;
 
   // Check if CPU is Sukuna on HARD mode -> KING OF CURSES BOSS (240 HP)!
   isBossBattle = (!isOnlineFriend && FIGHTERS[p2Idx].id === 'ronaldo' && aiLevel === 3);
@@ -4416,6 +4429,7 @@ function updateAndDrawAnimatedSuper(ctx, w, h, groundY) {
     ctx.fillStyle = '#2d1418';
     ctx.strokeStyle = '#ff4757';
     ctx.lineWidth = 4.5;
+    ctx.beginPath();
     ctx.roundRect(-56, -56, 112, 94, 26);
     ctx.fill();
     ctx.stroke();
@@ -4970,6 +4984,7 @@ function drawStage(ctx, w, h, groundY) {
       const bounce = Math.sin(tick * 0.14 + c) * 2.5;
       const cy = groundY - 26 + (c % 2) * 8 + bounce;
       ctx.fillStyle = crowdCols[(c + side * 2) % crowdCols.length];
+      ctx.beginPath();
       ctx.roundRect(cx - 7, cy, 14, 24, 5);
       ctx.fill();
       ctx.fillStyle = '#ffeaa7';

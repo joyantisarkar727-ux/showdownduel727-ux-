@@ -1410,7 +1410,10 @@ let stun1 = 0, stun2 = 0;
 let fullForm1 = false, fullForm2 = false;
 let timer = 99;
 let state1 = '', state2 = '';
-let state2Start = 0;
+let state1Start = 0, state1Dur = 260;
+let state2Start = 0, state2Dur = 260;
+let hitFlash1 = 0, hitFlash2 = 0;
+let p1PunchStep = 0, p2PunchStep = 0;
 let tick = 0;
 let joyX = 0, joyY = 0;
 
@@ -2069,7 +2072,7 @@ function handleNetPacket(msg) {
     remoteJoyY = msg.y || 0;
     if (typeof msg.X === 'number' && knockdown2 === 0 && stun2 === 0 && !activeGrab && !activeSuper) {
       const cw = (elCanvas && elCanvas.width) || window.innerWidth;
-      const guestX = Math.max(x1 + 65, Math.min(cw - 45, msg.X * cw));
+      const guestX = Math.max(x1 + 58, Math.min(cw - 45, msg.X * cw));
       x2 += (guestX - x2) * 0.72;
     }
     if (msg.a) executePlayer2Action(msg.a, remoteJoyX, remoteJoyY);
@@ -2091,8 +2094,20 @@ function handleNetPacket(msg) {
     shakti1 = msg.s; shakti2 = msg.S;
     superUsed1 = !!msg.d; superUsed2 = !!msg.D;
     fullForm1 = !!msg.f; fullForm2 = !!msg.F;
-    if (msg.a !== undefined) state1 = msg.a;
-    if (msg.A && !state2) state2 = msg.A;
+    if (msg.a !== undefined && msg.a !== state1) {
+      state1 = msg.a;
+      if (state1 && state1 !== 'walk' && state1 !== 'block') {
+        state1Start = performance.now();
+        state1Dur = (state1 === 'sp_punch' || state1 === 'sp_kick' || state1 === 'sweep' || state1 === 'punch3') ? 330 : 270;
+      }
+    }
+    if (msg.A && !state2 && msg.A !== state2) {
+      state2 = msg.A;
+      if (state2 !== 'walk' && state2 !== 'block') {
+        state2Start = performance.now();
+        state2Dur = (state2 === 'sp_punch' || state2 === 'sp_kick' || state2 === 'sweep' || state2 === 'punch3') ? 330 : 270;
+      }
+    }
     knockdown1 = msg.k; knockdown2 = msg.K;
     isBlocking1 = !!msg.b; isCrouching1 = !!msg.c;
     if (timer !== msg.t) { timer = msg.t; if (elTimer) elTimer.innerText = timer; }
@@ -2107,6 +2122,7 @@ function handleNetPacket(msg) {
     if (msg.hvy) shockwaves.push({ x: fxX, y: gy - 54, r: 10, color: msg.col || '#ffeaa7', life: 18 });
     if (msg.txt) addPopup(fxX, gy - 102, msg.txt, msg.col || '#ffeaa7');
     if (msg.shk) shakeFrames = msg.shk;
+    if (Math.abs(fxX - x1) < Math.abs(fxX - x2)) hitFlash1 = 5; else hitFlash2 = 5;
     playClip(hitAudio, msg.hvy ? 'heavy' : 'hit');
   } else if (msg.type === 'trigger_super' && !isHost) {
     triggerAnimatedSuper(msg.owner);
@@ -2790,7 +2806,12 @@ function drawToriiShrine3D(ctx, cx, groundY, riseProg, t) {
   ctx.restore();
 }
 
-function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDown, isStunned, vy, bodyRot, scaleMult) {
+function animEaseOutCubic(u) { const k = 1 - Math.max(0, Math.min(1, u)); return 1 - k * k * k; }
+function animEaseInOutQuad(u) { const x = Math.max(0, Math.min(1, u)); return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+function animEaseOutBack(u) { const x = Math.max(0, Math.min(1, u)); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+function animLerp(a, b, u) { return a + (b - a) * u; }
+
+function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDown, isStunned, vy, bodyRot, scaleMult, animP, hitFlash) {
   ctx.save();
   ctx.translate(x, y);
   const sc = scaleMult || 1.0;
@@ -2799,141 +2820,209 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   const showBossAura = (f.id === 'ronaldo' && isBossBattle);
   const awakened = isFull || state === 'super' || showBossAura;
 
-  // Dual-layer soft contact shadow + sharp ambient occlusion under feet
+  const breath = Math.sin(t * 0.13) * 1.9;
+  const walkPhase = t * 0.19;
+  const guardBounce = Math.sin(t * 0.18) * 1.4;
+  const hoverLift = (isFull && !isCrouch && !isDown && !bodyRot && (f.id === 'gojo' || f.id === 'goku' || f.id === 'ronaldo' || f.id === 'denji' || f.id === 'dolli'))
+    ? (-4.5 + Math.sin(t * 0.16) * 2.5) : guardBounce;
+
+  // Base athletic martial-arts guard stance (VERIFIED FORWARD +X ANGLES!)
+  // 0 rad = straight DOWN, +PI/2 = FORWARD (+X), -PI/2 = BACKWARD (-X), PI = UP (-Y)
+  // Arms are inside ctx.rotate(torsoLean), so forward horizontal arm angle = 1.57 + torsoLean!
+  let hipY = -54 + breath + hoverLift;
+  let lungeX = 0;
+  let torsoLean = 0.08;
+  let bThighA = -0.24, bShinA = 0.18;
+  let fThighA = 0.34, fShinA = 0.28;
+  let bUpperArmA = 0.34, bForeArmA = 1.65;
+  let fUpperArmA = 0.66, fForeArmA = 1.48;
+  let headTilt = 0;
+  let frontHandPose = f.id === 'gojo' ? 'gojo_sign' : 'fist';
+  let backHandPose = 'open';
+  let faceExpr = 'focus';
+  let smearStr = 0;
+
+  // Keyframe blending helper for punch/kick/sweep/grab moves!
+  const p = (typeof animP === 'number') ? Math.max(0, Math.min(1, animP)) : 0.45;
+  const applyKeyframes = (wind, peak) => {
+    let wU = 0, mode = 'wind';
+    if (p < 0.18) { wU = animEaseInOutQuad(p / 0.18); mode = 'wind'; smearStr = 0; }
+    else if (p < 0.42) { wU = animEaseOutCubic((p - 0.18) / 0.24); mode = 'strike'; smearStr = wU; }
+    else if (p < 0.68) { wU = 1; mode = 'hold'; smearStr = 1.0 - (p - 0.42) * 0.7; }
+    else { wU = animEaseInOutQuad((p - 0.68) / 0.32); mode = 'recover'; smearStr = Math.max(0, 0.8 * (1 - wU * 1.4)); }
+
+    const keys = ['hipY', 'lungeX', 'torsoLean', 'headTilt', 'bThighA', 'bShinA', 'fThighA', 'fShinA', 'bUpperArmA', 'bForeArmA', 'fUpperArmA', 'fForeArmA'];
+    const base = { hipY, lungeX, torsoLean, headTilt, bThighA, bShinA, fThighA, fShinA, bUpperArmA, bForeArmA, fUpperArmA, fForeArmA };
+    const get = (k) => {
+      const bV = base[k];
+      const wV = (wind[k] !== undefined) ? wind[k] : bV;
+      const pV = (peak[k] !== undefined) ? peak[k] : bV;
+      if (mode === 'wind') return animLerp(bV, wV, wU);
+      if (mode === 'strike') return animLerp(wV, pV, wU);
+      if (mode === 'hold') return pV;
+      return animLerp(pV, bV, wU);
+    };
+    hipY = get('hipY'); lungeX = get('lungeX'); torsoLean = get('torsoLean'); headTilt = get('headTilt');
+    bThighA = get('bThighA'); bShinA = get('bShinA'); fThighA = get('fThighA'); fShinA = get('fShinA');
+    bUpperArmA = get('bUpperArmA'); bForeArmA = get('bForeArmA'); fUpperArmA = get('fUpperArmA'); fForeArmA = get('fForeArmA');
+  };
+
+  if (isCrouch) {
+    hipY = -34; torsoLean = 0.24;
+    bThighA = 0.86; bShinA = 1.82;
+    fThighA = 1.02; fShinA = 1.65;
+    fUpperArmA = 0.72; fForeArmA = 1.65;
+    bUpperArmA = 0.52; bForeArmA = 1.75;
+    frontHandPose = 'fist';
+  } else if (vy < -1) {
+    hipY = -56; torsoLean = 0.16;
+    bThighA = 0.45; bShinA = 1.25;
+    fThighA = 0.78; fShinA = 1.38;
+    bUpperArmA = 0.18; bForeArmA = 1.45;
+    fUpperArmA = 0.92; fForeArmA = 1.25;
+  } else if (state === 'siuuu') {
+    hipY = -68 + Math.sin(t * 0.25) * 3;
+    torsoLean = -0.14;
+    bThighA = -0.45; bShinA = 0.10;
+    fThighA = 0.48; fShinA = 0.12;
+    bUpperArmA = -1.68; bForeArmA = -0.12;
+    fUpperArmA = 2.02; fForeArmA = 0.10;
+    frontHandPose = 'open'; backHandPose = 'open'; faceExpr = 'shout';
+  } else if (state === 'walk') {
+    const sw = Math.sin(walkPhase);
+    hipY = -54 - Math.abs(sw) * 2.6 + hoverLift;
+    torsoLean = 0.13;
+    bThighA = sw * 0.48;
+    bShinA = Math.max(0.08, Math.sin(walkPhase - 0.9) * 0.48 + 0.24);
+    fThighA = -sw * 0.48;
+    fShinA = Math.max(0.08, -Math.sin(walkPhase - 0.9) * 0.48 + 0.24);
+    bUpperArmA = 0.36 + sw * 0.32; bForeArmA = 1.55;
+    fUpperArmA = 0.58 - sw * 0.32; fForeArmA = 1.42;
+  } else if (state === 'punch') {
+    // 1st Hit: Crisp Lead Jab straight forward (+X)!
+    applyKeyframes(
+      { hipY: -53, lungeX: -6, torsoLean: -0.06, fUpperArmA: -0.40, fForeArmA: 1.72, bUpperArmA: 0.58, bForeArmA: 1.65 },
+      { hipY: -54, lungeX: 14, torsoLean: 0.34, headTilt: -0.14, fThighA: 0.58, fShinA: 0.22, bThighA: -0.48, bShinA: 0.12, fUpperArmA: 1.91, fForeArmA: 0.04, bUpperArmA: -0.42, bForeArmA: 1.80 }
+    );
+    frontHandPose = 'fist'; faceExpr = 'shout';
+  } else if (state === 'punch2') {
+    // 2nd Hit: Heavy Back-Arm Cross Straight with full shoulder torque!
+    applyKeyframes(
+      { hipY: -52, lungeX: -7, torsoLean: -0.12, bUpperArmA: -0.58, bForeArmA: 1.72, fUpperArmA: 0.85, fForeArmA: 1.35 },
+      { hipY: -54, lungeX: 16, torsoLean: 0.38, headTilt: -0.16, fThighA: 0.62, fShinA: 0.20, bThighA: -0.54, bShinA: 0.10, bUpperArmA: 1.95, bForeArmA: 0.04, fUpperArmA: -0.48, fForeArmA: 1.65 }
+    );
+    backHandPose = 'fist'; frontHandPose = 'fist'; faceExpr = 'shout';
+  } else if (state === 'punch3') {
+    // 3rd Hit: Rising Dragon Uppercut exploding UP & FORWARD!
+    applyKeyframes(
+      { hipY: -44, lungeX: 2, torsoLean: 0.28, fThighA: 0.72, fShinA: 0.95, bThighA: -0.32, bShinA: 0.65, fUpperArmA: 0.20, fForeArmA: 1.10, bUpperArmA: -0.35, bForeArmA: 1.65 },
+      { hipY: -66, lungeX: 14, torsoLean: -0.08, headTilt: -0.12, fThighA: 0.25, fShinA: 0.35, bThighA: -0.38, bShinA: 0.20, fUpperArmA: 2.30, fForeArmA: 0.36, bUpperArmA: -0.52, bForeArmA: 1.45 }
+    );
+    frontHandPose = 'fist'; faceExpr = 'shout';
+  } else if (state === 'sp_punch') {
+    // Heavy Lunging Dash Haymaker!
+    applyKeyframes(
+      { hipY: -48, lungeX: -12, torsoLean: -0.16, fUpperArmA: -0.78, fForeArmA: 1.45, bUpperArmA: 0.72, bForeArmA: 1.40 },
+      { hipY: -50, lungeX: 20, torsoLean: 0.42, headTilt: -0.18, fThighA: 0.78, fShinA: 0.22, bThighA: -0.66, bShinA: 0.08, fUpperArmA: 2.00, fForeArmA: 0.02, bUpperArmA: -0.82, bForeArmA: 1.15 }
+    );
+    frontHandPose = 'fist'; faceExpr = 'shout';
+  } else if (state === 'grab_clinch') {
+    applyKeyframes(
+      { lungeX: -4, fUpperArmA: 0.30, fForeArmA: 1.45, bUpperArmA: 0.22, bForeArmA: 1.50 },
+      { lungeX: 14, torsoLean: 0.30, fThighA: 0.50, fShinA: 0.28, bThighA: -0.44, bShinA: 0.16, fUpperArmA: 1.78, fForeArmA: 0.14, bUpperArmA: 1.66, bForeArmA: 0.22 }
+    );
+    frontHandPose = 'grab_clinch'; backHandPose = 'grab_clinch'; faceExpr = 'shout';
+  } else if (state === 'kick') {
+    // Crisp Martial-Arts Horizontal Roundhouse Kick (+X forward!)
+    applyKeyframes(
+      { hipY: -54, lungeX: -2, torsoLean: -0.12, fThighA: 1.22, fShinA: 1.72, bThighA: -0.14, bShinA: 0.14, fUpperArmA: 0.78, fForeArmA: 1.55, bUpperArmA: -0.35, bForeArmA: 1.45 },
+      { hipY: -55, lungeX: 16, torsoLean: -0.40, headTilt: 0.16, fThighA: 1.62, fShinA: 0.03, bThighA: -0.20, bShinA: 0.08, fUpperArmA: -0.62, fForeArmA: 1.20, bUpperArmA: 1.05, bForeArmA: 1.15 }
+    );
+    faceExpr = 'shout';
+  } else if (state === 'sp_kick') {
+    // Flying High Head-Level Tornado / Side Kick!
+    applyKeyframes(
+      { hipY: -50, lungeX: -6, torsoLean: -0.05, fThighA: 1.10, fShinA: 1.85, bThighA: 0.45, bShinA: 1.25 },
+      { hipY: -72, lungeX: 20, torsoLean: -0.48, headTilt: 0.22, fThighA: 2.02, fShinA: 0.02, bThighA: -0.48, bShinA: 0.88, fUpperArmA: -0.78, fForeArmA: 0.90, bUpperArmA: 1.18, bForeArmA: 0.85 }
+    );
+    faceExpr = 'shout';
+  } else if (state === 'super_flip') {
+    // Inverted Overhead Bicycle Kick Kick-Pose!
+    hipY = -56; torsoLean = -0.46; headTilt = 0.20;
+    fThighA = 1.66; fShinA = 0.03;
+    bThighA = -0.58; bShinA = 0.72;
+    fUpperArmA = -0.65; fForeArmA = 1.10; bUpperArmA = 1.12; bForeArmA = 0.85;
+    smearStr = 0.95; faceExpr = 'shout';
+  } else if (state === 'sweep') {
+    // Low Sliding Floor Leg Sweep (+X straight along ground!)
+    applyKeyframes(
+      { hipY: -32, lungeX: -4, torsoLean: 0.22, fThighA: 0.95, fShinA: 1.65, bThighA: 0.72, bShinA: 1.88, bUpperArmA: -0.25, bForeArmA: 0.35 },
+      { hipY: -24, lungeX: 16, torsoLean: -0.42, headTilt: 0.24, fThighA: 1.44, fShinA: 0.02, bThighA: 0.58, bShinA: 2.05, bUpperArmA: -0.55, bForeArmA: 0.22, fUpperArmA: 0.65, fForeArmA: 1.45 }
+    );
+    faceExpr = 'shout';
+  } else if (state === 'block') {
+    torsoLean = -0.06;
+    fUpperArmA = 0.82; fForeArmA = 1.72;
+    bUpperArmA = 0.66; bForeArmA = 1.82;
+    fThighA = 0.28; bThighA = -0.32;
+    frontHandPose = 'fist'; backHandPose = 'fist';
+  } else if (state === 'super_dash') {
+    torsoLean = 0.44;
+    bThighA = -0.58; bShinA = 0.42;
+    fThighA = 0.66; fShinA = 0.48;
+    fUpperArmA = 1.88; fForeArmA = 0.04;
+    bUpperArmA = -0.78; bForeArmA = 0.45;
+    smearStr = 0.85; faceExpr = 'shout';
+  } else if (state === 'super_fire') {
+    torsoLean = 0.24;
+    bThighA = -0.46; bShinA = 0.16;
+    fThighA = 0.54; fShinA = 0.26;
+    fUpperArmA = 1.81; fForeArmA = 0.04;
+    bUpperArmA = 1.72; bForeArmA = 0.04;
+    frontHandPose = f.id === 'gojo' ? 'gojo_sign' : 'open';
+    backHandPose = 'open'; faceExpr = 'shout';
+  } else if (state === 'super' || state === 'super_charge') {
+    hipY = -56 + Math.sin(t * 0.22) * 2.5;
+    torsoLean = 0.14;
+    bThighA = -0.38; bShinA = 0.28;
+    fThighA = 0.46; fShinA = 0.34;
+    if (f.id === 'gojo') { fUpperArmA = 0.92; fForeArmA = 1.68; bUpperArmA = -0.45; bForeArmA = 1.45; frontHandPose = 'gojo_sign'; }
+    else if (f.id === 'goku') { fUpperArmA = -0.31; fForeArmA = 0.95; bUpperArmA = -0.48; bForeArmA = 1.05; frontHandPose = 'open'; backHandPose = 'open'; }
+    else { fUpperArmA = 1.35; fForeArmA = 0.55; bUpperArmA = 1.15; bForeArmA = 0.72; frontHandPose = 'open'; backHandPose = 'open'; }
+    faceExpr = 'shout';
+  }
+
+  if (isStunned) {
+    torsoLean = -0.36; headTilt = -0.30; faceExpr = 'hurt'; lungeX = -8;
+    fUpperArmA = 0.95; fForeArmA = 0.45; bUpperArmA = 0.48; bForeArmA = 0.65;
+    fThighA = 0.24; bThighA = -0.38;
+  }
+
+  // Dual-layer soft contact shadow + subtle floor reflection (shifted cleanly with lungeX!)
   const heightRatio = Math.max(0.22, 1 + y / 220);
   if (!bodyRot) {
-    const shGrad = ctx.createRadialGradient(0, -y + 2, 2, 0, -y + 2, (isDown ? 50 : 35) * heightRatio);
+    const shGrad = ctx.createRadialGradient(lungeX * 0.5, -y + 2, 2, lungeX * 0.5, -y + 2, (isDown ? 50 : 35) * heightRatio);
     shGrad.addColorStop(0, 'rgba(0, 0, 0, ' + (0.72 * heightRatio).toFixed(2) + ')');
     shGrad.addColorStop(0.55, 'rgba(0, 0, 0, ' + (0.35 * heightRatio).toFixed(2) + ')');
     shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = shGrad;
     ctx.beginPath();
-    ctx.ellipse(0, -y + 2, (isDown ? 50 : 35) * heightRatio, 8.2 * heightRatio, 0, 0, Math.PI * 2);
+    ctx.ellipse(lungeX * 0.5, -y + 2, (isDown ? 50 : 35) * heightRatio, 8.2 * heightRatio, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-
-  // Optional 3D floor reflection when standing near arena floor
-  if (!isDown && !bodyRot && y > -18 && sc === 1.0 && !isCrouch) {
+  if (!isDown && !bodyRot && y > -18 && !isCrouch) {
     ctx.save();
     ctx.globalAlpha = 0.14;
-    ctx.translate(0, -y + 4);
+    ctx.translate(lungeX * 0.5, -y + 4);
     ctx.scale(1, -0.32);
     ctx.fillStyle = awakened ? f.aura : '#0b0812';
     ctx.beginPath(); ctx.ellipse(0, 52, 24, 48, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
-  if (isDown) {
-    ctx.rotate(-Math.PI / 2);
-    ctx.translate(10, 0);
-  }
-  if (bodyRot) {
-    ctx.translate(0, -56);
-    ctx.rotate(bodyRot);
-    ctx.translate(0, 56);
-  }
-
-  const breath = Math.sin(t * 0.13) * 1.9;
-  const walkPhase = t * 0.16;
-  const guardBounce = Math.sin(t * 0.18) * 1.4;
-  const hoverLift = (isFull && !isCrouch && !isDown && !bodyRot && (f.id === 'gojo' || f.id === 'goku' || f.id === 'ronaldo' || f.id === 'denji' || f.id === 'dolli'))
-    ? (-4.8 + Math.sin(t * 0.16) * 2.8) : guardBounce;
-  let hipY = -54 + breath + hoverLift;
-  let torsoLean = 0.06;
-  let bThighA = 0.20, bShinA = 0.18;
-  let fThighA = -0.24, fShinA = 0.24;
-  let bUpperArmA = -0.26, bForeArmA = -0.38;
-  let fUpperArmA = 0.36, fForeArmA = -1.62;
-  let headTilt = 0;
-  let frontHandPose = f.id === 'gojo' ? 'gojo_sign' : 'fist';
-  let backHandPose = 'open';
-  let faceExpr = 'focus';
-
-  if (isCrouch) {
-    hipY = -34; torsoLean = 0.24;
-    bThighA = 0.86; bShinA = 1.40;
-    fThighA = -0.86; fShinA = 1.50;
-    frontHandPose = 'fist';
-  } else if (vy < -1) {
-    hipY = -56; torsoLean = 0.14;
-    bThighA = 0.56; bShinA = 0.96;
-    fThighA = -0.66; fShinA = 1.06;
-    bUpperArmA = -0.82; bForeArmA = -0.58;
-    fUpperArmA = -0.52; fForeArmA = -0.68;
-  } else if (state === 'siuuu') {
-    hipY = -70 + Math.sin(t * 0.25) * 3;
-    torsoLean = -0.15;
-    bThighA = 0.48; bShinA = 0.12;
-    fThighA = -0.48; fShinA = 0.12;
-    bUpperArmA = 0.92; bForeArmA = 0.08;
-    fUpperArmA = -0.92; fForeArmA = -0.08;
-    frontHandPose = 'open'; backHandPose = 'open'; faceExpr = 'shout';
-  } else if (state === 'walk') {
-    hipY = -54 - Math.abs(Math.sin(walkPhase)) * 2.5 + hoverLift;
-    torsoLean = 0.10;
-    bThighA = Math.sin(walkPhase) * 0.45;
-    bShinA = Math.max(0.08, Math.sin(walkPhase - 0.8) * 0.54 + 0.26);
-    fThighA = -Math.sin(walkPhase) * 0.45;
-    fShinA = Math.max(0.08, -Math.sin(walkPhase - 0.8) * 0.54 + 0.26);
-    bUpperArmA = -0.22 - Math.sin(walkPhase) * 0.34; bForeArmA = -0.62;
-    fUpperArmA = 0.22 + Math.sin(walkPhase) * 0.34; fForeArmA = -0.92;
-  } else if (state === 'punch' || state === 'sp_punch') {
-    torsoLean = 0.32;
-    fThighA = -0.48; fShinA = 0.32;
-    bThighA = 0.48; bShinA = 0.22;
-    fUpperArmA = -0.04; fForeArmA = -0.02;
-    bUpperArmA = 0.68; bForeArmA = -1.42;
-    frontHandPose = 'fist'; faceExpr = 'shout';
-  } else if (state === 'grab_clinch') {
-    torsoLean = 0.34;
-    fThighA = -0.52; fShinA = 0.35;
-    bThighA = 0.44; bShinA = 0.25;
-    fUpperArmA = -0.24; fForeArmA = -0.35;
-    bUpperArmA = -0.34; bForeArmA = -0.45;
-    frontHandPose = 'grab_clinch'; backHandPose = 'grab_clinch'; faceExpr = 'shout';
-  } else if (state === 'kick' || state === 'sp_kick' || state === 'super_flip') {
-    torsoLean = state === 'super_flip' ? -0.45 : -0.30;
-    bThighA = 0.12; bShinA = 0.15;
-    fThighA = -1.55; fShinA = -0.04;
-    fUpperArmA = 0.60; fForeArmA = -0.78;
-    bUpperArmA = -0.70; bForeArmA = -0.88;
-    faceExpr = 'shout';
-  } else if (state === 'sweep') {
-    hipY = -26; torsoLean = -0.38;
-    bThighA = 0.92; bShinA = 1.52;
-    fThighA = -1.56; fShinA = 0.0; faceExpr = 'shout';
-  } else if (state === 'block') {
-    torsoLean = -0.08;
-    fUpperArmA = -0.46; fForeArmA = -1.68;
-    bUpperArmA = -0.58; bForeArmA = -1.68;
-    frontHandPose = 'fist';
-  } else if (state === 'super_dash') {
-    torsoLean = 0.44;
-    bThighA = 0.72; bShinA = 0.62;
-    fThighA = -0.58; fShinA = 0.48;
-    fUpperArmA = -0.18; fForeArmA = -0.15;
-    bUpperArmA = 0.85; bForeArmA = -0.35;
-    faceExpr = 'shout';
-  } else if (state === 'super_fire') {
-    torsoLean = 0.24;
-    bThighA = 0.48; bShinA = 0.35;
-    fThighA = -0.52; fShinA = 0.38;
-    fUpperArmA = -0.10; fForeArmA = -0.05;
-    bUpperArmA = -0.18; bForeArmA = -0.12;
-    frontHandPose = f.id === 'gojo' ? 'gojo_sign' : 'open';
-    backHandPose = 'open'; faceExpr = 'shout';
-  } else if (state === 'super' || state === 'super_charge') {
-    hipY = -56 + Math.sin(t * 0.22) * 2.5;
-    torsoLean = 0.14;
-    bThighA = 0.38; bShinA = 0.44;
-    fThighA = -0.44; fShinA = 0.52;
-    if (f.id === 'gojo') { fUpperArmA = 0.22; fForeArmA = -1.85; bUpperArmA = -0.55; bForeArmA = -0.25; frontHandPose = 'gojo_sign'; }
-    else if (f.id === 'goku') { fUpperArmA = 0.55; fForeArmA = -1.1; bUpperArmA = 0.45; bForeArmA = -1.2; frontHandPose = 'open'; backHandPose = 'open'; }
-    else { fUpperArmA = -0.45; fForeArmA = -0.20; bUpperArmA = -0.80; bForeArmA = -0.35; frontHandPose = 'open'; }
-    faceExpr = 'shout';
-  }
-
-  if (isStunned) { torsoLean = -0.32; headTilt = -0.26; faceExpr = 'hurt'; }
+  if (isDown) { ctx.rotate(-Math.PI / 2); ctx.translate(10, 0); }
+  if (bodyRot) { ctx.translate(0, -56); ctx.rotate(bodyRot); ctx.translate(0, 56); }
+  if (lungeX !== 0) ctx.translate(lungeX, 0);
 
   // =======================================================================
   // 3D AURA, HALOS, TAILS, CLOUDS & ENERGY RINGS (BACK LAYER)
@@ -3139,6 +3228,23 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   drawVolumetricLimb(ctx, bShX, bShY, bElX, bElY, 8.8, 7.0, armBase, armHi, armSh, rimCol, 1.24, topFold);
   drawVolumetricLimb(ctx, bElX, bElY, bHandX, bHandY, 7.4, 5.6, armBase, armHi, armSh, rimCol, 1.16, topFold);
   drawSculptedHand(ctx, bHandX, bHandY, skin1, skin2, skinDark, backHandPose);
+  if (state === 'punch2' && smearStr > 0.12) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.95, smearStr * 0.92);
+    const bsmG = ctx.createLinearGradient(bHandX - 28, bHandY, bHandX + 14, bHandY);
+    bsmG.addColorStop(0, 'rgba(255,255,255,0)');
+    bsmG.addColorStop(0.55, f.aura + 'cc');
+    bsmG.addColorStop(1, '#ffffff');
+    ctx.fillStyle = bsmG;
+    ctx.beginPath();
+    ctx.moveTo(bHandX - 30, bHandY - 12);
+    ctx.lineTo(bHandX + 16, bHandY);
+    ctx.lineTo(bHandX - 30, bHandY + 12);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(bHandX + 5, bHandY, 12 * smearStr, -1.2, 1.2); ctx.stroke();
+    ctx.restore();
+  }
   if (f.id === 'denji' && (isFull || state === 'super')) {
     drawChainsawBlade(ctx, bElX, bElY, 35, 7.5, bUpperArmA + bForeArmA + Math.PI * 0.5, t);
   }
@@ -3536,9 +3642,36 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.fillStyle = '#111111'; ctx.beginPath(); ctx.arc(fHandX - 3, fHandY, 3.6, 0, Math.PI * 2); ctx.fill();
   }
 
-  if (state === 'punch' || state === 'sp_punch') {
-    ctx.strokeStyle = f.aura; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.arc(fHandX + 4, fHandY, (state === 'sp_punch' || isFull) ? 14 : 8, 0, Math.PI * 2); ctx.stroke();
+  if ((state === 'punch' || state === 'punch3' || state === 'sp_punch') && smearStr > 0.12) {
+    // Explosive anime kinetic punch smear cone + impact ring around extended fist!
+    const isBig = (state === 'sp_punch' || state === 'punch3' || isFull);
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.95, smearStr * 0.95);
+    const smG = ctx.createLinearGradient(fHandX - 30, fHandY, fHandX + 12, fHandY);
+    smG.addColorStop(0, 'rgba(255,255,255,0)');
+    smG.addColorStop(0.55, f.aura + 'cc');
+    smG.addColorStop(1, '#ffffff');
+    ctx.fillStyle = smG;
+    ctx.beginPath();
+    if (state === 'punch3') {
+      // Rising vertical uppercut flame crescent!
+      ctx.moveTo(fHandX - 18, fHandY + 34);
+      ctx.quadraticCurveTo(fHandX + 18, fHandY + 12, fHandX + 4, fHandY - 16);
+      ctx.quadraticCurveTo(fHandX + 2, fHandY + 8, fHandX - 18, fHandY + 34);
+    } else {
+      // Horizontal blazing fist thrust cone!
+      ctx.moveTo(fHandX - 34, fHandY - (isBig ? 14 : 9));
+      ctx.quadraticCurveTo(fHandX + 6, fHandY - (isBig ? 6 : 3), fHandX + (isBig ? 18 : 11), fHandY);
+      ctx.quadraticCurveTo(fHandX + 6, fHandY + (isBig ? 6 : 3), fHandX - 34, fHandY + (isBig ? 14 : 9));
+    }
+    ctx.closePath();
+    ctx.fill();
+    // Crisp glowing fist burst star
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.arc(fHandX + 5, fHandY, (isBig ? 13 : 8) * smearStr, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = f.aura; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.arc(fHandX + 5, fHandY, (isBig ? 19 : 13) * smearStr, -1.1, 1.1); ctx.stroke();
+    ctx.restore();
   } else if (state === 'grab_clinch') {
     ctx.strokeStyle = '#2ecc71'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(fHandX + 4, fHandY, 15, 0, Math.PI * 2); ctx.stroke();
@@ -3547,7 +3680,7 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   if (f.id === 'tanjiro') {
     ctx.save();
     ctx.translate(fHandX, fHandY);
-    const swordAng = (state === 'punch' || state === 'sp_punch' || state === 'super_dash' || state === 'super') ? -0.32 : -1.05;
+    const swordAng = (state === 'punch' || state === 'punch3' || state === 'sp_punch' || state === 'super_dash' || state === 'super') ? (-0.28 + (state === 'punch3' ? -0.85 : 0)) : -1.18;
     ctx.rotate(swordAng);
     const blG = ctx.createLinearGradient(0, -2, 0, 2);
     blG.addColorStop(0, '#ffffff'); blG.addColorStop(0.5, (isFull || state === 'super_dash') ? '#ff3f34' : '#334155'); blG.addColorStop(1, '#09090d');
@@ -3586,15 +3719,48 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     drawVolumetricLimb(ctx, fKneeX, fKneeY, fAnkleX, fAnkleY, 8.8, 6.8, pantBase, pantHi, pantSh, rimCol, 1.18, pantFold);
   }
   drawSculptedBoot(ctx, fAnkleX, fAnkleY, f.id, (state === 'kick' || state === 'sp_kick' || state === 'sweep' || state === 'super_flip'), f.aura);
+  if ((state === 'kick' || state === 'sp_kick' || state === 'sweep' || state === 'super_flip') && smearStr > 0.12) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.95, smearStr * 0.92);
+    if (state === 'sweep') {
+      // Low ground dust-cutting golden/aura slash wave!
+      ctx.strokeStyle = f.aura; ctx.lineWidth = 10 * smearStr; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(fAnkleX - 42, fAnkleY + 4); ctx.quadraticCurveTo(fAnkleX - 10, fAnkleY + 8, fAnkleX + 18, fAnkleY + 2); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5 * smearStr;
+      ctx.beginPath(); ctx.moveTo(fAnkleX - 30, fAnkleY + 3); ctx.lineTo(fAnkleX + 18, fAnkleY + 1); ctx.stroke();
+    } else {
+      // Giant martial-arts crescent whip arc trailing the kicking boot!
+      const isHigh = (state === 'sp_kick' || state === 'super_flip');
+      const arcR = isHigh ? 56 : 50;
+      const startA = isHigh ? -0.95 : -0.58;
+      const endA = isHigh ? 0.52 : 0.72;
+      ctx.strokeStyle = f.aura; ctx.lineWidth = (isHigh ? 14 : 11) * smearStr; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(fHipX, fHipY, arcR, startA, endA); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.2 * smearStr;
+      ctx.beginPath(); ctx.arc(fHipX, fHipY, arcR + 2, startA + 0.12, endA - 0.08); ctx.stroke();
+      // Boot tip impact burst ring!
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.arc(fAnkleX + 6, fAnkleY, (isHigh ? 15 : 11) * smearStr, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   if (state === 'block') {
-    // 3D Curved Hex Energy Guard Shield
-    const sg = ctx.createLinearGradient(0, hipY - 58, 36, hipY + 26);
-    sg.addColorStop(0, 'rgba(0, 242, 254, 0.45)');
+    // 3D Curved Hex Energy Guard Shield sitting squarely IN FRONT of raised arms!
+    const sg = ctx.createLinearGradient(10, hipY - 58, 48, hipY + 18);
+    sg.addColorStop(0, 'rgba(0, 242, 254, 0.48)');
     sg.addColorStop(1, 'rgba(0, 120, 255, 0.14)');
-    ctx.strokeStyle = '#00f2fe'; ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#00f2fe'; ctx.lineWidth = 3.6;
     ctx.fillStyle = sg;
-    ctx.beginPath(); ctx.arc(8, hipY - 16, 46, -1.2, 1.2); ctx.stroke(); ctx.fill();
+    ctx.beginPath(); ctx.arc(16, hipY - 22, 46, -1.15, 1.15); ctx.stroke(); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(16, hipY - 22, 40, -0.85, 0.85); ctx.stroke();
+  }
+
+  if (hitFlash && hitFlash > 0) {
+    // Snappy anime white/crimson hit flash silhouette on impact!
+    ctx.fillStyle = 'rgba(255, 255, 255, ' + Math.min(0.62, hitFlash * 0.14).toFixed(2) + ')';
+    ctx.beginPath(); ctx.ellipse(2, hipY - 24, 24, 52, 0, 0, Math.PI * 2); ctx.fill();
   }
 
   ctx.restore();
@@ -3782,7 +3948,8 @@ function setupRound() {
   isBlocking1 = false; isBlocking2 = false;
   isCrouching1 = false; isCrouching2 = false;
   knockdown1 = 0; knockdown2 = 0; stun1 = 0; stun2 = 0;
-  state1 = ''; state2 = ''; state2Start = 0;
+  state1 = ''; state2 = ''; state1Start = 0; state2Start = 0;
+  hitFlash1 = 0; hitFlash2 = 0; p1PunchStep = 0; p2PunchStep = 0;
   p1Seq = []; p2Seq = []; p1Hits = 0; p2Hits = 0;
   document.getElementById('hit-counter').style.display = 'none';
   document.getElementById('super-cutin-bar').style.display = 'none';
@@ -3956,12 +4123,12 @@ function updateAndDrawCharacterGrab(ctx, w, groundY) {
       playClip(hitAudio, 'hit'); shakeFrames = 6;
       spawnSparks(isP1 ? x2 : x1, groundY - 75, attacker.aura);
       if (isP1) {
-        state1 = g.fighterId === 'sukuna' ? 'sp_punch' : 'punch';
-        const d1 = isBossBattle ? 3 : 4; hp2 = Math.max(0, hp2 - d1);
+        state1 = g.fighterId === 'sukuna' ? 'sp_punch' : 'punch'; state1Start = performance.now(); state1Dur = 280;
+        const d1 = isBossBattle ? 3 : 4; hp2 = Math.max(0, hp2 - d1); hitFlash2 = 5;
         addPopup(x2, groundY - 115, g.fighterId === 'sukuna' ? 'CLEAVE! -' + d1 : 'SMASH! -' + d1, '#ffeaa7');
       } else {
-        state2 = g.fighterId === 'sukuna' ? 'sp_punch' : 'punch'; state2Start = Date.now();
-        const d2 = isBossBattle ? 7 : 4; hp1 = Math.max(0, hp1 - d2);
+        state2 = g.fighterId === 'sukuna' ? 'sp_punch' : 'punch'; state2Start = performance.now(); state2Dur = 280;
+        const d2 = isBossBattle ? 7 : 4; hp1 = Math.max(0, hp1 - d2); hitFlash1 = 5;
         addPopup(x1, groundY - 115, isBossBattle ? 'BOSS CLEAVE! -' + d2 : 'SMASH! -' + d2, '#ff4757');
       }
       updateHUD();
@@ -3972,12 +4139,12 @@ function updateAndDrawCharacterGrab(ctx, w, groundY) {
     shockwaves.push({ x: tx0, y: groundY - 55, r: 12, color: '#2ecc71', life: 18 });
     spawnSparks(tx0, groundY - 55, '#2ecc71');
     if (isP1) {
-      state1 = 'kick'; const t1 = isBossBattle ? 5 : 6; hp2 = Math.max(0, hp2 - t1);
+      state1 = 'kick'; state1Start = performance.now(); state1Dur = 300; const t1 = isBossBattle ? 5 : 6; hp2 = Math.max(0, hp2 - t1);
       knockdown2 = 40; vx2 = 11.5; vy2 = -8.5;
       if (!superUsed1) shakti1 = Math.min(100, shakti1 + 12);
       addPopup(x2, groundY - 115, 'THROW! -' + t1, '#2ecc71');
     } else {
-      state2 = 'kick'; state2Start = Date.now(); const t2 = isBossBattle ? 9 : 6; hp1 = Math.max(0, hp1 - t2);
+      state2 = 'kick'; state2Start = performance.now(); state2Dur = 300; const t2 = isBossBattle ? 9 : 6; hp1 = Math.max(0, hp1 - t2);
       knockdown1 = 40; vx1 = -11.5; vy1 = -8.5;
       if (!superUsed2) shakti2 = Math.min(100, shakti2 + 14);
       addPopup(x1, groundY - 115, 'THROW! -' + t2, '#2ecc71');
@@ -4061,7 +4228,7 @@ function triggerAnimatedSuper(ownerNum) {
     tickCount: 0,
     // Choreography overrides for non-destructive 3D motion/rotation/clones!
     casterDraw: { x: isP1 ? x1 : x2, y: gy, dir: isP1 ? 1 : -1, state: 'super_charge', rot: 0, scale: 1.0 },
-    targetDraw: { x: isP1 ? x2 : x1, y: gy, dir: isP1 ? -1 : 1, state: 'idle', rot: 0, isStun: false },
+    targetDraw: { x: isP1 ? x2 : x1, y: gy, dir: isP1 ? -1 : 1, state: 'idle', rot: 0, isStun: false, hitFlash: 0 },
     extraClones: []
   };
   activeSuper = supObj;
@@ -4087,8 +4254,9 @@ function triggerAnimatedSuper(ownerNum) {
 function triggerMiniHit(s, fxX, fxY, col, shake) {
   playClip(hitAudio, 'hit');
   shakeFrames = Math.max(shakeFrames, shake || 5);
+  if (s && s.targetDraw) s.targetDraw.hitFlash = 6;
   spawnSparks(fxX, fxY, col);
-  shockwaves.push({ x: fxX, y: fxY, r: 8, color: col, life: 16 });
+  shockwaves.push({ x: fxX, y: fxY, r: 10, color: col, life: 18 });
 }
 
 function updateSuperChoreography(ctx, w, h, groundY) {
@@ -4105,6 +4273,7 @@ function updateSuperChoreography(ctx, w, h, groundY) {
   // Defaults = grounded stance (each character completely customizes motion!)
   cD.x = cX; cD.y = groundY; cD.dir = d; cD.state = 'super_charge'; cD.rot = 0; cD.scale = 1.0;
   tD.x = tX; tD.y = groundY; tD.dir = -d; tD.state = 'idle'; tD.rot = 0; tD.isStun = false;
+  if (tD.hitFlash > 0) tD.hitFlash--;
 
   ctx.save();
 
@@ -4252,16 +4421,23 @@ function updateSuperChoreography(ctx, w, h, groundY) {
       tD.isStun = true;
 
       // Coiled 3D Fire Dragon looping behind Tanjiro!
-      for (let seg = 16; seg >= 0; seg--) {
+      for (let seg = 18; seg >= 0; seg--) {
         const sp = Math.max(0, zigP - seg * 0.018);
         const sAng = sp * Math.PI * 7;
-        const sx = tX + Math.cos(sAng) * 112;
-        const sy = groundY - 62 + Math.sin(sAng * 1.3) * 58;
-        const rad = Math.max(6, 26 - seg * 1.15);
+        const sx = tX + Math.cos(sAng) * 116;
+        const sy = groundY - 64 + Math.sin(sAng * 1.3) * 58;
+        const rad = Math.max(6, 27 - seg * 1.1);
         ctx.fillStyle = seg % 2 === 0 ? '#ff4757' : '#ffa502';
         ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fff200';
-        ctx.beginPath(); ctx.arc(sx, sy, rad * 0.44, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(sx, sy, rad * 0.45, 0, Math.PI * 2); ctx.fill();
+        if (seg === 0) {
+          // Dragon head horns, roaring jaw & glowing eye!
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx + 6, sy - 6, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff200'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(sx - 4, sy - 14); ctx.lineTo(sx - 24, sy - 32); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(sx + 4, sy - 12); ctx.lineTo(sx - 10, sy - 36); ctx.stroke();
+        }
       }
       if (pass + 1 > s.miniHits && localP > 0.45) {
         s.miniHits = pass + 1; triggerMiniHit(s, tX, groundY - 55, '#ffa502', 5);
@@ -4269,7 +4445,7 @@ function updateSuperChoreography(ctx, w, h, groundY) {
     } else {
       // Phase 3: Giant Overhead Spinning Solar Wheel Flame Slash crashing diagonally down!
       const finP = Math.min(1, (p - 0.76) / 0.18);
-      cD.x = tX - d * 55; cD.y = groundY - (1 - finP) * 95; cD.state = 'sp_punch'; cD.rot = 0.28 * d;
+      cD.x = tX - d * 55; cD.y = groundY - (1 - finP) * 95; cD.state = 'sp_punch'; cD.rot = 0.28;
       const haloR = 54 + finP * 48;
       ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 10;
       ctx.beginPath(); ctx.arc(tX, groundY - 58, haloR, -Math.PI + finP * 1.2, finP * 2.2); ctx.stroke();
@@ -4309,8 +4485,13 @@ function updateSuperChoreography(ctx, w, h, groundY) {
       cD.x = cX; cD.y = groundY; cD.state = 'super_fire';
       tD.isStun = true; tD.y = groundY - 24;
       const bp = Math.min(1, (p - 0.56) / 0.26);
-      const hx = cX + d * 28, hy = groundY - 58;
+      const hx = cX + d * 48, hy = groundY - 96;
       const endX = hx + (tX - hx) * bp;
+      for (let ri = 0; ri < 3; ri++) {
+        const rp = ((s.tickCount * 0.08 + ri * 0.33) % 1) * bp;
+        ctx.strokeStyle = '#00f2fe'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(hx + (tX - hx) * rp, hy, 12, 34, 0, 0, Math.PI * 2); ctx.stroke();
+      }
       ctx.strokeStyle = 'rgba(0, 210, 255, 0.38)'; ctx.lineWidth = 84; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(endX, hy); ctx.stroke();
       ctx.strokeStyle = '#00d2ff'; ctx.lineWidth = 48;
@@ -4397,12 +4578,15 @@ function updateSuperChoreography(ctx, w, h, groundY) {
       // Multi-angle giant white Dawn Gatling fists hammering opponent from all sides!
       cD.x = cX; cD.y = groundY - Math.abs(Math.sin(s.tickCount * 0.35)) * 26; cD.state = 'sp_punch';
       tD.isStun = true;
-      for (let fi = 0; fi < 5; fi++) {
-        const ang = (s.tickCount * 0.5 + fi * 1.3);
-        const fx = tX + Math.cos(ang) * 48 - d * 28;
-        const fy = groundY - 55 + Math.sin(ang * 1.7) * 42;
+      for (let fi = 0; fi < 6; fi++) {
+        const ang = (s.tickCount * 0.55 + fi * 1.05);
+        const fx = tX + Math.cos(ang) * 52 - d * 22;
+        const fy = groundY - 60 + Math.sin(ang * 1.6) * 46;
+        // Stretched rubber arm trail connecting Luffy to fist!
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(cD.x + d * 12, cD.y - 68); ctx.lineTo(fx, fy); ctx.stroke();
         ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.roundRect(fx - 18, fy - 15, 36, 30, 10); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(fx - 19, fy - 15, 38, 30, 10); ctx.fill(); ctx.stroke();
       }
       if (s.tickCount % 10 === 0 && s.miniHits < 4) {
         s.miniHits++; triggerMiniHit(s, tX, groundY - 55, '#ff4757', 5);
@@ -4599,6 +4783,17 @@ function updateSuperChoreography(ctx, w, h, groundY) {
     }
   }
 
+  // Sleek Cinematic Anime Letterbox Bars sliding in during Super Powers!
+  const lbEase = Math.min(1, p * 6, (1 - p) * 6);
+  const lbH = Math.round(Math.max(0, lbEase) * Math.min(28, h * 0.08));
+  if (lbH > 1) {
+    ctx.fillStyle = '#050408';
+    ctx.fillRect(0, 0, w, lbH);
+    ctx.fillRect(0, h - lbH, w, lbH);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.fillRect(0, lbH - 1, w, 1);
+    ctx.fillRect(0, h - lbH, w, 1);
+  }
   ctx.restore();
 
   const doneByVoice = s.audioFinished && elapsed >= 3400;
@@ -4630,11 +4825,11 @@ function applySuperImpact(s) {
   }
   if (s.owner === 1) {
     const superDmg = Math.max(1, Math.round(maxHp2 * 0.20));
-    hp2 = Math.max(0, hp2 - superDmg); knockdown2 = 42; vx2 = 11.5; vy2 = -9.0;
+    hp2 = Math.max(0, hp2 - superDmg); knockdown2 = 42; vx2 = 11.5; vy2 = -9.0; hitFlash2 = 8;
     addPopup(x2, groundY - 118, 'SUPER -20% (-' + superDmg + ')', '#ffa502');
   } else {
     const cpuSuperDmg = Math.max(1, Math.round(maxHp1 * 0.20));
-    hp1 = Math.max(0, hp1 - cpuSuperDmg); knockdown1 = 42; vx1 = -11.5; vy1 = -9.0;
+    hp1 = Math.max(0, hp1 - cpuSuperDmg); knockdown1 = 42; vx1 = -11.5; vy1 = -9.0; hitFlash1 = 8;
     addPopup(x1, groundY - 118, 'SUPER -20% (-' + cpuSuperDmg + ')', '#ff4757');
   }
   screenFlashAlpha = 0.56; screenFlashColor = attacker.aura;
@@ -4652,14 +4847,14 @@ function updateHumanProRobot(w, groundY, dt) {
     isCrouching2 = remoteJoyY > 0.52 && y2 === 0;
     isBlocking2 = remoteJoyX > 0.38 && y2 === 0 && !state2;
     if (!isCrouching2 && Math.abs(remoteJoyX) > 0.22) {
-      x2 = Math.max(x1 + 65, Math.min(w - 45, x2 + remoteJoyX * 2.7 * dt));
+      x2 = Math.max(x1 + 58, Math.min(w - 45, x2 + remoteJoyX * 2.7 * dt));
       if (!state2 && !isBlocking2) state2 = 'walk';
     } else if (state2 === 'walk') state2 = '';
     if (remoteJoyY < -0.55 && y2 === 0) vy2 = -14.2;
     return;
   }
 
-  if (state2 && state2 !== 'walk' && state2 !== 'block' && Date.now() - state2Start > 450) state2 = '';
+  /* state2 auto-expires in gameLoop via state2Dur */
   if (knockdown2 > 0) { knockdown2--; return; }
   if (stun2 > 0) { stun2--; return; }
 
@@ -4667,7 +4862,7 @@ function updateHumanProRobot(w, groundY, dt) {
   if (state1 === 'sweep' && dist < 145 && y2 === 0 && Math.random() < (isBossBattle ? 0.85 : 0.3 * aiLevel)) {
     vy2 = -15.0; isBlocking2 = false; return;
   }
-  if ((state1 === 'punch' || state1 === 'kick' || state1 === 'sp_punch' || state1 === 'sp_kick') && dist < 138) {
+  if ((state1 === 'punch' || state1 === 'punch2' || state1 === 'punch3' || state1 === 'kick' || state1 === 'sp_punch' || state1 === 'sp_kick') && dist < 132) {
     if (Math.random() < (isBossBattle ? 0.75 : 0.32 * aiLevel)) {
       isBlocking2 = true;
       aiActionQueue = isBossBattle ? ['sp_punch', 'kick', 'sp_kick'] : [];
@@ -4697,8 +4892,8 @@ function updateHumanProRobot(w, groundY, dt) {
     }
   }
 
-  const ws = isBossBattle ? 2.8 : (1.75 + aiLevel * 0.25);
-  if (aiMode === 'walk_in' && dist > 90) { x2 = Math.max(x1 + 65, x2 - ws * dt); if (!state2) state2 = 'walk'; }
+  const ws = isBossBattle ? 2.9 : (1.85 + aiLevel * 0.25);
+  if (aiMode === 'walk_in' && dist > 76) { x2 = Math.max(x1 + 58, x2 - ws * dt); if (!state2) state2 = 'walk'; }
   else if (aiMode === 'walk_back' && x2 < w - 55) { x2 = Math.min(w - 50, x2 + ws * 0.85 * dt); if (!state2) state2 = 'walk'; }
   else if (state2 === 'walk') state2 = '';
 }
@@ -4712,26 +4907,38 @@ function executePlayer2Action(type, p2JoyX, p2JoyY) {
     p2GrabPressTime = performance.now();
     if (p1GrabPressTime > 0 && Math.abs(p1GrabPressTime - p2GrabPressTime) <= 280 && Math.abs(x2 - x1) <= 135) { cancelGrabClash(); return; }
     if (Math.abs(x2 - x1) <= 122 && knockdown1 === 0) startCharacterGrab(2);
-    else { state2 = 'grab_clinch'; state2Start = Date.now(); setTimeout(() => { if (!activeSuper && !activeGrab) { state2 = ''; state2Start = 0; } }, 220); }
+    else { state2 = 'grab_clinch'; state2Start = performance.now(); state2Dur = 280; }
     return;
   }
 
   let actualMove = type;
-  if (isOnlineFriend) {
-    if (type === 'punch' && p2JoyX < -0.45) { actualMove = 'sp_punch'; x2 = Math.max(x1 + 65, x2 - 24); }
-    else if (type === 'kick' && p2JoyX < -0.45) { actualMove = 'sp_kick'; x2 = Math.max(x1 + 65, x2 - 26); }
-    else if (type === 'kick' && p2JoyY > 0.45) actualMove = 'sweep';
-  } else if (type === 'sp_punch' || type === 'sp_kick') x2 = Math.max(x1 + 65, x2 - 28);
+  if (type === 'punch') {
+    if (isOnlineFriend && p2JoyX < -0.45) { actualMove = 'sp_punch'; x2 = Math.max(x1 + 58, x2 - 26); }
+    else {
+      const p2Gap = performance.now() - state2Start;
+      p2PunchStep = (p2Gap < 750) ? ((p2PunchStep + 1) % 3) : 0;
+      actualMove = p2PunchStep === 0 ? 'punch' : (p2PunchStep === 1 ? 'punch2' : 'punch3');
+      x2 = Math.max(x1 + 58, x2 - 12);
+    }
+  } else if (type === 'kick') {
+    if (isOnlineFriend && p2JoyX < -0.45) { actualMove = 'sp_kick'; x2 = Math.max(x1 + 58, x2 - 28); }
+    else if (isOnlineFriend && p2JoyY > 0.45) { actualMove = 'sweep'; x2 = Math.max(x1 + 58, x2 - 12); }
+    else { x2 = Math.max(x1 + 58, x2 - 16); }
+  } else if (type === 'sp_punch' || type === 'sp_kick') {
+    x2 = Math.max(x1 + 58, x2 - 28);
+  }
 
-  state2 = actualMove; state2Start = Date.now();
-  setTimeout(() => { if (!activeSuper && !activeGrab) { state2 = ''; state2Start = 0; } }, (actualMove === 'sp_punch' || actualMove === 'sp_kick' || actualMove === 'sweep') ? 260 : 200);
-  trails.push({ x: x2 - 28, y: gy - (actualMove === 'sweep' ? 16 : 62), dir: -1, color: FIGHTERS[p2Idx].aura, life: 12 });
+  state2 = actualMove;
+  state2Start = performance.now();
+  state2Dur = (actualMove === 'sp_punch' || actualMove === 'sp_kick' || actualMove === 'sweep' || actualMove === 'punch3') ? 340 : (actualMove === 'kick' ? 300 : 260);
+  trails.push({ x: x2 - 34, y: gy - (actualMove === 'sweep' ? 18 : 74), dir: -1, color: FIGHTERS[p2Idx].aura, life: 12 });
 
   const dist = Math.abs(x2 - x1);
-  const range = (actualMove === 'kick' || actualMove === 'sp_kick' || actualMove === 'sweep') ? 138 : 116;
+  const range = (actualMove === 'sp_kick' || actualMove === 'sweep') ? 124 : (actualMove === 'kick' ? 118 : (actualMove === 'sp_punch' ? 108 : 98));
   if (dist <= range && knockdown1 === 0) {
     const now = Date.now();
-    if (now - p2LastAtkTime < 1050) { p2Seq.push(actualMove); p2Hits++; } else { p2Seq = [actualMove]; p2Hits = 1; }
+    const p2Key = (actualMove === 'punch2' || actualMove === 'punch3') ? 'punch' : actualMove;
+    if (now - p2LastAtkTime < 1050) { p2Seq.push(p2Key); p2Hits++; } else { p2Seq = [p2Key]; p2Hits = 1; }
     p2LastAtkTime = now;
     const seqStr = p2Seq.join(',');
     const isFinisher = (seqStr === 'punch,punch,punch' || seqStr === 'punch,punch,kick' || seqStr === 'punch,kick,kick' || seqStr === 'kick,kick' || seqStr === 'sp_punch,punch,kick,sp_kick');
@@ -4741,7 +4948,7 @@ function executePlayer2Action(type, p2JoyX, p2JoyY) {
       if (y1 < -15) return;
       if (isBlocking1 && isCrouching1) { addPopup(x1, gy - 92, 'LOW BLOCK', '#00d2d3'); return; }
       playClip(hitAudio, 'heavy'); knockdown1 = 36; vy1 = -6.5; vx1 = -5.5;
-      const swDmg = isBossBattle ? 8 : 6; hp1 = Math.max(0, hp1 - swDmg);
+      const swDmg = isBossBattle ? 8 : 6; hp1 = Math.max(0, hp1 - swDmg); hitFlash1 = 5;
       if (!superUsed2) shakti2 = Math.min(100, shakti2 + 10);
       shakeFrames = 7; spawnSparks(x1, gy - 25, FIGHTERS[p2Idx].aura);
       showTopMessage(FIGHTERS[p2Idx].name, 'Low Sweep!', 1600, '#54a0ff');
@@ -4754,7 +4961,7 @@ function executePlayer2Action(type, p2JoyX, p2JoyY) {
     if (isFinisher) baseDmg += 3;
     const mult = isOnlineFriend ? 1.0 : (isBossBattle ? 1.45 : (0.75 + aiLevel * 0.15));
     const finalDmg = Math.max(2, Math.round(baseDmg * mult * (fullForm2 ? 1.15 : 1)));
-    hp1 = Math.max(0, hp1 - finalDmg); stun1 = 11;
+    hp1 = Math.max(0, hp1 - finalDmg); stun1 = 11; hitFlash1 = 5;
     if (actualMove === 'kick' || actualMove === 'sp_kick' || isFinisher) {
       knockdown1 = 34; vy1 = -7.5; vx1 = -7.5;
       if (isFinisher) showTopMessage(isBossBattle ? 'CR7 BOSS COMBO!' : FIGHTERS[p2Idx].name + ' COMBO', FIGHTERS[p2Idx].taunts[Math.floor(Math.random() * 3)], 1700, '#ff3f34');
@@ -4853,7 +5060,7 @@ function gameLoop(nowTs) {
         isCrouching1 = joyY > 0.52 && y1 === 0;
         isBlocking1 = joyX < -0.38 && y1 === 0 && !state1;
         if (!isCrouching1 && Math.abs(joyX) > 0.22) {
-          x1 = Math.max(45, Math.min(x2 - 65, x1 + joyX * 2.7 * dt));
+          x1 = Math.max(45, Math.min(x2 - 58, x1 + joyX * 2.7 * dt));
           if (!state1 && !isBlocking1) state1 = 'walk';
         } else if (state1 === 'walk') state1 = '';
         if (joyY < -0.55 && y1 === 0) vy1 = -14.2;
@@ -4870,7 +5077,7 @@ function gameLoop(nowTs) {
       isCrouching2 = joyY > 0.52 && y2 === 0;
       isBlocking2 = joyX > 0.38 && y2 === 0 && !state2;
       if (!isCrouching2 && Math.abs(joyX) > 0.22) {
-        x2 = Math.max(x1 + 65, Math.min(w - 45, x2 + joyX * 2.7 * dt));
+        x2 = Math.max(x1 + 58, Math.min(w - 45, x2 + joyX * 2.7 * dt));
         if (!state2 && !isBlocking2) state2 = 'walk';
       } else if (state2 === 'walk') state2 = '';
       if (joyY < -0.55 && y2 === 0) vy2 = -14.2;
@@ -4898,37 +5105,51 @@ function gameLoop(nowTs) {
     if (fullForm2 && tick % 4 === 0 && particles.length < 44) {
       particles.push({ x: x2 + (Math.random() - 0.5) * 44, y: groundY + y2 - 15 - Math.random() * 80, vx: (Math.random() - 0.5) * 1.6, vy: -1.4 - Math.random() * 1.8, color: FIGHTERS[p2Idx].aura, life: 22 });
     }
-    if ((state1 === 'sp_punch' || state1 === 'sp_kick') && tick % 3 === 0 && ghosts.length < 2) ghosts.push({ f: FIGHTERS[p1Idx], x: x1, y: groundY + y1, dir: 1, state: state1, t: tick, life: 4 });
-    if ((state2 === 'sp_punch' || state2 === 'sp_kick') && tick % 3 === 0 && ghosts.length < 2) ghosts.push({ f: FIGHTERS[p2Idx], x: x2, y: groundY + y2, dir: -1, state: state2, t: tick, life: 4 });
+    if (hitFlash1 > 0) hitFlash1--;
+    if (hitFlash2 > 0) hitFlash2--;
+    const nowMs = performance.now();
+    let animP1 = 0.45, animP2 = 0.45;
+    if (state1 && state1 !== 'walk' && state1 !== 'block' && !activeGrab) {
+      const e1 = nowMs - state1Start;
+      if (e1 >= state1Dur) { state1 = ''; animP1 = 0; }
+      else animP1 = Math.max(0, Math.min(1, e1 / state1Dur));
+    }
+    if (state2 && state2 !== 'walk' && state2 !== 'block' && !activeGrab) {
+      const e2 = nowMs - state2Start;
+      if (e2 >= state2Dur) { state2 = ''; animP2 = 0; }
+      else animP2 = Math.max(0, Math.min(1, e2 / state2Dur));
+    }
+
+    if ((state1 === 'sp_punch' || state1 === 'sp_kick' || state1 === 'punch3') && tick % 3 === 0 && ghosts.length < 2) ghosts.push({ f: FIGHTERS[p1Idx], x: x1, y: groundY + y1, dir: 1, state: state1, t: tick, ap: animP1, life: 4 });
+    if ((state2 === 'sp_punch' || state2 === 'sp_kick' || state2 === 'punch3') && tick % 3 === 0 && ghosts.length < 2) ghosts.push({ f: FIGHTERS[p2Idx], x: x2, y: groundY + y2, dir: -1, state: state2, t: tick, ap: animP2, life: 4 });
 
     for (let gh = ghosts.length - 1; gh >= 0; gh--) {
       const gObj = ghosts[gh]; gObj.life--;
       ctx.save(); ctx.globalAlpha = (gObj.life / 4) * 0.28;
-      drawAnimeCharacter(ctx, gObj.f, gObj.x, gObj.y, gObj.dir, gObj.state, gObj.t, false, false, false, false, 0, 0, 1.0);
+      drawAnimeCharacter(ctx, gObj.f, gObj.x, gObj.y, gObj.dir, gObj.state, gObj.t, false, false, false, false, 0, 0, 1.22, gObj.ap, 0);
       ctx.restore();
       if (gObj.life <= 0) ghosts.splice(gh, 1);
     }
 
-    drawAnimeCharacter(ctx, FIGHTERS[p1Idx], x1, groundY + y1, 1, isBlocking1 ? 'block' : state1, tick, fullForm1, isCrouching1, knockdown1 > 0, stun1 > 0, vy1, 0, 1.0);
-    drawAnimeCharacter(ctx, FIGHTERS[p2Idx], x2, groundY + y2, -1, isBlocking2 ? 'block' : state2, tick, fullForm2, isCrouching2, knockdown2 > 0, stun2 > 0, vy2, 0, 1.0);
+    drawAnimeCharacter(ctx, FIGHTERS[p1Idx], x1, groundY + y1, 1, isBlocking1 ? 'block' : state1, tick, fullForm1, isCrouching1, knockdown1 > 0, stun1 > 0, vy1, 0, 1.22, animP1, hitFlash1);
+    drawAnimeCharacter(ctx, FIGHTERS[p2Idx], x2, groundY + y2, -1, isBlocking2 ? 'block' : state2, tick, fullForm2, isCrouching2, knockdown2 > 0, stun2 > 0, vy2, 0, 1.22, animP2, hitFlash2);
     updateAndDrawCharacterGrab(ctx, w, groundY);
     cameraZoom += (1.0 - cameraZoom) * 0.15;
   } else {
-    // Choreographed 9-character unique Super Powers (draws background, fighters, clones & props in exact layering!)
+    // Choreographed 9-character unique Super Powers at crisp 1.22x Arena scale with hit-flash!
     updateSuperChoreography(ctx, w, h, groundY);
     if (activeSuper) {
       const s = activeSuper;
       const casterF = s.owner === 1 ? FIGHTERS[p1Idx] : FIGHTERS[p2Idx];
       const targetF = s.owner === 1 ? FIGHTERS[p2Idx] : FIGHTERS[p1Idx];
-      // Render any Shadow Clones (Naruto)
       for (let ci = 0; ci < s.extraClones.length; ci++) {
         const cl = s.extraClones[ci];
-        ctx.save(); ctx.globalAlpha = 0.88;
-        drawAnimeCharacter(ctx, casterF, cl.x, cl.y, cl.dir, cl.state, tick + ci * 7, true, false, false, false, 0, cl.rot || 0, 0.96);
+        ctx.save(); ctx.globalAlpha = 0.90;
+        drawAnimeCharacter(ctx, casterF, cl.x, cl.y, cl.dir, cl.state, tick + ci * 7, true, false, false, false, 0, cl.rot || 0, 1.14, 0.45, 0);
         ctx.restore();
       }
-      drawAnimeCharacter(ctx, targetF, s.targetDraw.x, s.targetDraw.y, s.targetDraw.dir, s.targetDraw.state, tick, s.owner === 1 ? fullForm2 : fullForm1, false, false, s.targetDraw.isStun, 0, s.targetDraw.rot || 0, 1.0);
-      drawAnimeCharacter(ctx, casterF, s.casterDraw.x, s.casterDraw.y, s.casterDraw.dir, s.casterDraw.state, tick, true, false, false, false, 0, s.casterDraw.rot || 0, s.casterDraw.scale || 1.0);
+      drawAnimeCharacter(ctx, targetF, s.targetDraw.x, s.targetDraw.y, s.targetDraw.dir, s.targetDraw.state, tick, s.owner === 1 ? fullForm2 : fullForm1, false, false, s.targetDraw.isStun, 0, s.targetDraw.rot || 0, 1.22, 0.45, s.targetDraw.hitFlash || 0);
+      drawAnimeCharacter(ctx, casterF, s.casterDraw.x, s.casterDraw.y, s.casterDraw.dir, s.casterDraw.state, tick, true, false, false, false, 0, s.casterDraw.rot || 0, (s.casterDraw.scale || 1.0) * 1.22, 0.46, 0);
     }
   }
 
@@ -5047,12 +5268,20 @@ function doAction(type) {
     lastSentJx = +joyX.toFixed(2); lastSentJy = +joyY.toFixed(2); lastInputSentAt = performance.now();
     sendNetPacket({ type: 'gi', x: lastSentJx, y: lastSentJy, X: +(x2 / cw).toFixed(3), a: type }, true);
     if (type === 'punch' || type === 'kick') {
-      const move = (type === 'kick' && joyY > 0.45) ? 'sweep' : (joyX < -0.45 ? 'sp_' + type : type);
-      state2 = move; setTimeout(() => { if (!activeSuper && !activeGrab) state2 = ''; }, 210);
-      trails.push({ x: x2 - 28, y: groundY - (move === 'sweep' ? 16 : 62), dir: -1, color: FIGHTERS[p2Idx].aura, life: 12 });
+      let move = type;
+      if (type === 'kick' && joyY > 0.45) move = 'sweep';
+      else if (joyX < -0.45) move = 'sp_' + type;
+      else if (type === 'punch') {
+        const gGap = performance.now() - state2Start;
+        p2PunchStep = (gGap < 750) ? ((p2PunchStep + 1) % 3) : 0;
+        move = p2PunchStep === 0 ? 'punch' : (p2PunchStep === 1 ? 'punch2' : 'punch3');
+      }
+      state2 = move; state2Start = performance.now();
+      state2Dur = (move === 'sp_punch' || move === 'sp_kick' || move === 'sweep' || move === 'punch3') ? 340 : (move === 'kick' ? 300 : 260);
+      trails.push({ x: x2 - 34, y: groundY - (move === 'sweep' ? 18 : 74), dir: -1, color: FIGHTERS[p2Idx].aura, life: 12 });
       playClip(hitAudio, 'hit');
     } else if (type === 'grab') {
-      state2 = 'grab_clinch'; setTimeout(() => { if (!activeSuper && !activeGrab) state2 = ''; }, 220);
+      state2 = 'grab_clinch'; state2Start = performance.now(); state2Dur = 280;
     }
     return;
   }
@@ -5069,26 +5298,37 @@ function doAction(type) {
     p1GrabPressTime = performance.now();
     if (p2GrabPressTime > 0 && Math.abs(p1GrabPressTime - p2GrabPressTime) <= 280 && Math.abs(x2 - x1) <= 135) { cancelGrabClash(); return; }
     if (Math.abs(x2 - x1) <= 122 && knockdown2 === 0) startCharacterGrab(1);
-    else { state1 = 'grab_clinch'; setTimeout(() => { if (!activeSuper && !activeGrab) state1 = ''; }, 220); addPopup(x1, groundY - 102, 'GET CLOSER!', '#2ecc71'); }
+    else { state1 = 'grab_clinch'; state1Start = performance.now(); state1Dur = 280; addPopup(x1, groundY - 102, 'GET CLOSER!', '#2ecc71'); }
     return;
   }
 
   let actualMove = type;
-  if (type === 'punch' && joyX > 0.45) { actualMove = 'sp_punch'; x1 = Math.min(x2 - 65, x1 + 24); }
-  else if (type === 'kick' && joyX > 0.45) { actualMove = 'sp_kick'; x1 = Math.min(x2 - 65, x1 + 26); }
-  else if (type === 'kick' && joyY > 0.45) actualMove = 'sweep';
+  if (type === 'punch') {
+    if (joyX > 0.45) { actualMove = 'sp_punch'; x1 = Math.min(x2 - 58, x1 + 26); }
+    else {
+      const p1Gap = performance.now() - state1Start;
+      p1PunchStep = (p1Gap < 750) ? ((p1PunchStep + 1) % 3) : 0;
+      actualMove = p1PunchStep === 0 ? 'punch' : (p1PunchStep === 1 ? 'punch2' : 'punch3');
+      x1 = Math.min(x2 - 58, x1 + 12);
+    }
+  } else if (type === 'kick') {
+    if (joyX > 0.45) { actualMove = 'sp_kick'; x1 = Math.min(x2 - 58, x1 + 28); }
+    else if (joyY > 0.45) { actualMove = 'sweep'; x1 = Math.min(x2 - 58, x1 + 12); }
+    else { x1 = Math.min(x2 - 58, x1 + 16); }
+  }
 
   state1 = actualMove;
-  setTimeout(() => { if (!activeSuper && !activeGrab) state1 = ''; }, (actualMove === 'sp_punch' || actualMove === 'sp_kick' || actualMove === 'sweep') ? 250 : 200);
-  trails.push({ x: x1 + 28, y: groundY - (actualMove === 'sweep' ? 16 : 62), dir: 1, color: FIGHTERS[p1Idx].aura, life: 12 });
+  state1Start = performance.now();
+  state1Dur = (actualMove === 'sp_punch' || actualMove === 'sp_kick' || actualMove === 'sweep' || actualMove === 'punch3') ? 340 : (actualMove === 'kick' ? 300 : 260);
+  trails.push({ x: x1 + 34, y: groundY - (actualMove === 'sweep' ? 18 : 74), dir: 1, color: FIGHTERS[p1Idx].aura, life: 12 });
 
-  const range = (actualMove === 'kick' || actualMove === 'sp_kick' || actualMove === 'sweep') ? 138 : 116;
+  const range = (actualMove === 'sp_kick' || actualMove === 'sweep') ? 124 : (actualMove === 'kick' ? 118 : (actualMove === 'sp_punch' ? 108 : 98));
   if (Math.abs(x2 - x1) <= range && knockdown2 === 0) {
     if (actualMove === 'sweep') {
       if (y2 < -15) return;
       if (isBlocking2 && isCrouching2) { addPopup(x2, groundY - 94, 'LOW BLOCK', '#00d2d3'); return; }
       playClip(hitAudio, 'heavy'); knockdown2 = 36; vy2 = -6.5; vx2 = 5.5;
-      const swDmg = isBossBattle ? 4 : 6; hp2 = Math.max(0, hp2 - swDmg);
+      const swDmg = isBossBattle ? 4 : 6; hp2 = Math.max(0, hp2 - swDmg); hitFlash2 = 5;
       if (!superUsed1) shakti1 = Math.min(100, shakti1 + 8);
       shakeFrames = 7; spawnSparks(x2, groundY - 25, FIGHTERS[p1Idx].aura);
       showTopMessage(FIGHTERS[p1Idx].name, 'Low Sweep!', 1300, '#ffeaa7');
@@ -5117,7 +5357,7 @@ function doAction(type) {
     if (actualMove === 'kick' || actualMove === 'sp_kick' || comboName) { knockdown2 = 34; vy2 = -7.5; vx2 = 7.5; }
     let dmg = fullForm1 ? Math.round(baseDmg * 1.25) : baseDmg;
     if (isBossBattle) dmg = Math.max(2, Math.round(dmg * 0.75));
-    hp2 = Math.max(0, hp2 - dmg); stun2 = isBossBattle ? 8 : 11;
+    hp2 = Math.max(0, hp2 - dmg); stun2 = isBossBattle ? 8 : 11; hitFlash2 = 5;
 
     if (!superUsed1) {
       const prev = shakti1;
@@ -5125,7 +5365,7 @@ function doAction(type) {
       if (prev < 100 && shakti1 >= 100) showTopMessage('SHAKTI 100% READY!', 'Tap SUPER (1x this round)!', 2200, '#2ecc71');
     }
     if (!superUsed2) shakti2 = Math.min(100, shakti2 + 5);
-    if (comboName) { hitStopFrames = 2; screenFlashAlpha = 0.22; screenFlashColor = FIGHTERS[p1Idx].aura; }
+    if (comboName || actualMove === 'sp_kick' || actualMove === 'sp_punch' || actualMove === 'punch3') { hitStopFrames = 2; screenFlashAlpha = 0.20; screenFlashColor = FIGHTERS[p1Idx].aura; } else if (actualMove === 'kick') { hitStopFrames = 1; }
     if (fullForm1 || comboName || actualMove === 'kick' || actualMove === 'sp_kick') shockwaves.push({ x: x2, y: groundY - 56, r: 10, color: FIGHTERS[p1Idx].aura, life: 18 });
     shakeFrames = comboName ? 9 : 4;
     spawnSparks(x2, groundY - 56, FIGHTERS[p1Idx].aura);

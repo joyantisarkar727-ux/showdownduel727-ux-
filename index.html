@@ -540,6 +540,63 @@
     padding: 6px 4px;
     border-radius: 7px;
   }
+  .pending-banner {
+    width: 100%;
+    background: linear-gradient(135deg, rgba(46, 204, 113, 0.25), rgba(0, 184, 148, 0.20));
+    border: 1.5px solid #2ecc71;
+    border-radius: 8px;
+    padding: 6px;
+    margin-bottom: 6px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    text-align: left;
+  }
+  .pending-banner b { color: #ffeaa7; font-size: 0.65rem; display: block; line-height: 1.25; }
+  .btn-confirm-donor {
+    background: linear-gradient(135deg, #2ecc71, #1e8449);
+    border: 1.5px solid #fff;
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 900;
+    padding: 6px 10px;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+  .btn-cancel-pending {
+    background: rgba(192, 57, 43, 0.7);
+    border: 1px solid #ff7675;
+    color: #fff;
+    font-size: 0.6rem;
+    font-weight: 900;
+    padding: 5px 7px;
+    border-radius: 6px;
+  }
+  .upi-id-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(46, 204, 113, 0.4);
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-size: 0.56rem;
+    color: #a3e4d7;
+    font-weight: 800;
+  }
+  .btn-copy-upi {
+    background: #1e8449;
+    border: 1px solid #a3e4d7;
+    color: #fff;
+    font-size: 0.54rem;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
   .donate-note {
     font-size: 0.54rem;
     color: #b8a693;
@@ -1084,22 +1141,33 @@
       <div class="modal-title" style="margin:0;font-size:1.05rem;">&#10084; SUPPORT &amp; DONATE</div>
       <button class="btn-got" style="padding:3px 12px;font-size:0.66rem;" onclick="closeDonateModal()">CLOSE</button>
     </div>
+    <div class="pending-banner" id="pending-donor-banner">
+      <b id="pending-donor-text">Payment complete? Tap to show your name!</b>
+      <div style="display:flex;gap:4px;">
+        <button class="btn-confirm-donor" onclick="confirmPendingDonor()">YES, ADD NAME</button>
+        <button class="btn-cancel-pending" onclick="cancelPendingDonor()">X</button>
+      </div>
+    </div>
     <div class="donate-layout">
       <div class="donate-left">
         <div class="qr-frame">
           <img src="qr.png" alt="UPI QR Code">
         </div>
-        <div style="font-size:0.6rem;color:#ffeaa7;font-weight:800;text-align:center;">
+        <div class="upi-id-row">
+          <span>9800892911-2@nyes</span>
+          <button class="btn-copy-upi" onclick="copyUpiId()">COPY</button>
+        </div>
+        <div style="font-size:0.58rem;color:#ffeaa7;font-weight:800;text-align:center;">
           Kono limit nei &mdash; joto khushi donate koro!
         </div>
-        <input class="donate-inp" id="donate-amt" type="number" min="1" step="1" placeholder="&#8377; Amount (No limit, e.g. 20, 100, 500)">
-        <input class="donate-inp" id="donate-name" type="text" maxlength="24" placeholder="Your Name (shown to everyone)">
+        <input class="donate-inp" id="donate-amt" type="number" min="1" step="1" oninput="saveDonateDraft()" placeholder="&#8377; Amount (No limit, e.g. 20, 100, 500)">
+        <input class="donate-inp" id="donate-name" type="text" maxlength="24" oninput="saveDonateDraft()" placeholder="Your Name (shown to everyone)">
         <div class="donate-row-btns">
           <button class="btn-upi-open" onclick="openUpiPay()">PAY VIA UPI</button>
           <button class="btn-add-donor" onclick="submitDonorEntry()">ADD NAME</button>
         </div>
         <div id="donate-feedback" style="font-size:0.58rem;color:#2ecc71;font-weight:800;min-height:13px;"></div>
-        <div class="donate-note">Scan QR or tap PAY VIA UPI. Payment-er por naam add korle sobai Supporters list-e dekhte pabe (owner UPI app-e verify korben).</div>
+        <div class="donate-note">Note: Static site-e bank webhook nei, tai payment sesh kore 1-tap-e confirm korle naam sobai dekhte pabe (owner UPI app-e verify korben).</div>
       </div>
 
       <div class="donate-right">
@@ -1184,6 +1252,55 @@ const STAGE_IMGS = [null, null, null];
     STAGE_IMGS[idx] = im;
   } catch (e) {}
 });
+
+const CHAR_SPRITE_META = {
+  gojo:    { src: 'gojo.webp',    w: 198, h: 480, footRx: 0.551, px: 35, py: 0,  ps: 130 },
+  sukuna:  { src: 'sukuna.webp',  w: 205, h: 480, footRx: 0.502, px: 36, py: 0,  ps: 118 },
+  goku:    { src: 'goku.webp',    w: 247, h: 480, footRx: 0.498, px: 50, py: 8,  ps: 148 },
+  naruto:  { src: 'naruto.webp',  w: 243, h: 480, footRx: 0.525, px: 39, py: 0,  ps: 148 },
+  denji:   { src: 'denji.webp',   w: 224, h: 480, footRx: 0.498, px: 33, py: 0,  ps: 118 },
+  ronaldo: { src: 'ronaldo.webp', w: 211, h: 480, footRx: 0.498, px: 36, py: 0,  ps: 118 },
+  tanjiro: { src: 'tanjiro.webp', w: 313, h: 480, footRx: 0.546, px: 97, py: 0,  ps: 130 },
+  luffy:   { src: 'luffy.webp',   w: 273, h: 480, footRx: 0.476, px: 45, py: 0,  ps: 148 }
+};
+const CHAR_SPRITES = {};
+
+function buildSpriteMasks(im, fid) {
+  const sw = im.naturalWidth || CHAR_SPRITE_META[fid].w;
+  const sh = im.naturalHeight || CHAR_SPRITE_META[fid].h;
+  const fObj = FIGHTERS.find(x => x.id === fid);
+  const auraCol = fObj ? fObj.aura : '#ffffff';
+
+  const makeMask = (color) => {
+    const cv = document.createElement('canvas');
+    cv.width = sw; cv.height = sh;
+    const mctx = cv.getContext('2d');
+    mctx.drawImage(im, 0, 0, sw, sh);
+    mctx.globalCompositeOperation = 'source-in';
+    mctx.fillStyle = color;
+    mctx.fillRect(0, 0, sw, sh);
+    return cv;
+  };
+  return { flashCv: makeMask('#ffffff'), auraCv: makeMask(auraCol) };
+}
+
+function preloadCharSprites() {
+  Object.keys(CHAR_SPRITE_META).forEach((fid) => {
+    const entry = { img: new Image(), ready: false, flashCv: null, auraCv: null };
+    CHAR_SPRITES[fid] = entry;
+    entry.img.onload = () => {
+      try {
+        const masks = buildSpriteMasks(entry.img, fid);
+        entry.flashCv = masks.flashCv;
+        entry.auraCv = masks.auraCv;
+      } catch (e) {}
+      entry.ready = true;
+      if (typeof renderLobby === 'function') renderLobby();
+    };
+    entry.img.src = CHAR_SPRITE_META[fid].src;
+  });
+}
+
 
 // Offscreen Stage Cache for locked 60FPS even on budget mobile GPUs
 let stageCacheCanvas = null;
@@ -1392,6 +1509,7 @@ const FIGHTERS = [
   }
 ];
 
+preloadCharSprites();
 let p1Idx = 0, p2Idx = 6;
 let pickTarget = 1;
 let lobbyForm1 = false, lobbyForm2 = false;
@@ -1434,25 +1552,34 @@ let currentRound = 1, p1Wins = 0, p2Wins = 0;
 let aiActionQueue = [], aiBrainTimer = 0, aiMode = 'neutral';
 
 // =========================================================================
-// 3. DONATION & LIVE PUBLIC SUPPORTERS WALL (MQTT RETAINED + LOCALSTORAGE)
+// 3. DONATION & LIVE PUBLIC SUPPORTERS WALL (DUAL-BROKER + PER-ITEM RETAIN)
 // =========================================================================
 const DONATE_UPI_PA = '9800892911-2@nyes';
 const DONATE_UPI_PN = 'BIKI SARKAR';
-const DONOR_TOPIC = 'shadowanimeduel/donors/v1/list';
-const DONOR_STORAGE_KEY = 'sad_donors_v1';
+const DONOR_LEGACY_TOPIC = 'shadowanimeduel/donors/v1/list';
+const DONOR_ITEM_PREFIX = 'shadowanimeduel/donors/v2/item/';
+const DONOR_ITEM_WILD = 'shadowanimeduel/donors/v2/item/+';
+const DONOR_STORAGE_KEY = 'sad_donors_v2';
+const DONOR_UNSYNCED_KEY = 'sad_unsynced_donors_v2';
+const DONOR_PENDING_KEY = 'sad_pending_donor_v2';
+const DONOR_DRAFT_KEY = 'sad_donate_draft_v2';
 
 let donorList = [];
+let unsyncedDonors = [];
 let donorSortMode = 'recent';
-let donorWs = null;
-let donorWsOpen = false;
-let pendingDonorPublish = false;
+let donorSockets = []; // Parallel sockets: [emqx, hivemq]
 
 function loadCachedDonors() {
   try {
-    const raw = localStorage.getItem(DONOR_STORAGE_KEY);
+    const raw = localStorage.getItem(DONOR_STORAGE_KEY) || localStorage.getItem('sad_donors_v1');
     if (raw) {
       const arr = JSON.parse(raw);
-      if (Array.isArray(arr)) donorList = arr.slice(0, 60);
+      if (Array.isArray(arr)) donorList = arr.slice(0, 80);
+    }
+    const uraw = localStorage.getItem(DONOR_UNSYNCED_KEY);
+    if (uraw) {
+      const uarr = JSON.parse(uraw);
+      if (Array.isArray(uarr)) unsyncedDonors = uarr.slice(0, 30);
     }
   } catch (e) {}
 }
@@ -1460,27 +1587,57 @@ loadCachedDonors();
 
 function saveCachedDonors() {
   try {
-    localStorage.setItem(DONOR_STORAGE_KEY, JSON.stringify(donorList.slice(0, 60)));
+    localStorage.setItem(DONOR_STORAGE_KEY, JSON.stringify(donorList.slice(0, 80)));
+    localStorage.setItem(DONOR_UNSYNCED_KEY, JSON.stringify(unsyncedDonors.slice(0, 30)));
   } catch (e) {}
+}
+
+function saveDonateDraft() {
+  try {
+    const nm = (document.getElementById('donate-name').value || '').slice(0, 24);
+    const am = (document.getElementById('donate-amt').value || '').slice(0, 12);
+    localStorage.setItem(DONOR_DRAFT_KEY, JSON.stringify({ n: nm, a: am }));
+  } catch (e) {}
+}
+
+function restoreDonateDraft() {
+  try {
+    const raw = localStorage.getItem(DONOR_DRAFT_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    const nEl = document.getElementById('donate-name');
+    const aEl = document.getElementById('donate-amt');
+    if (nEl && !nEl.value && d.n) nEl.value = d.n;
+    if (aEl && !aEl.value && d.a) aEl.value = d.a;
+  } catch (e) {}
+}
+
+function mergeDonorItem(d) {
+  if (!d || !d.id || typeof d.n !== 'string') return false;
+  const clean = {
+    id: String(d.id).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 28),
+    n: d.n.trim().slice(0, 24),
+    a: Math.max(0, Math.round(Number(d.a) || 0)),
+    t: Number(d.t) || Date.now()
+  };
+  if (!clean.id || !clean.n) return false;
+  const idx = donorList.findIndex(x => x.id === clean.id);
+  if (idx >= 0) {
+    if ((donorList[idx].t || 0) >= clean.t && donorList[idx].a === clean.a && donorList[idx].n === clean.n) return false;
+    donorList[idx] = clean;
+  } else {
+    donorList.push(clean);
+  }
+  donorList.sort((a, b) => (b.t || 0) - (a.t || 0));
+  if (donorList.length > 80) donorList = donorList.slice(0, 80);
+  return true;
 }
 
 function mergeDonors(remoteArr) {
   if (!Array.isArray(remoteArr)) return;
-  const map = new Map();
-  donorList.forEach(d => { if (d && d.id) map.set(d.id, d); });
-  remoteArr.forEach(d => {
-    if (d && d.id && typeof d.n === 'string') {
-      map.set(d.id, {
-        id: String(d.id).slice(0, 24),
-        n: d.n.trim().slice(0, 24),
-        a: Math.max(0, Math.round(Number(d.a) || 0)),
-        t: Number(d.t) || Date.now()
-      });
-    }
-  });
-  donorList = Array.from(map.values()).sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 60);
-  saveCachedDonors();
-  renderDonorWall();
+  let changed = false;
+  remoteArr.forEach(d => { if (mergeDonorItem(d)) changed = true; });
+  if (changed) { saveCachedDonors(); renderDonorWall(); }
 }
 
 function setDonorSyncStatus(msg, col) {
@@ -1494,96 +1651,202 @@ function buildMqttPublishRetain(topic, jsonStr) {
   return new Uint8Array([0x31, ...encodeVarInt(vh.length + pay.length), ...vh, ...pay]);
 }
 
-function connectDonorRelay(brokerIdx) {
-  if (donorWs && (donorWs.readyState === WebSocket.OPEN || donorWs.readyState === WebSocket.CONNECTING)) return;
-  const bIdx = brokerIdx || 0;
-  const brokerUrl = WSS_BROKERS[bIdx % WSS_BROKERS.length];
-  setDonorSyncStatus('Syncing public supporters list...', '#74b9ff');
-  try {
-    const ws = new WebSocket(brokerUrl, 'mqtt');
-    ws.binaryType = 'arraybuffer';
-    donorWs = ws;
-    donorWsOpen = false;
-    ws.onopen = () => {
-      ws.send(buildMqttConnect('sad_d_' + Math.random().toString(36).slice(2, 9)));
-    };
-    ws.onmessage = (ev) => {
-      const bytes = new Uint8Array(ev.data);
-      let pos = 0;
-      while (pos < bytes.length) {
-        const hdr = bytes[pos];
-        const pktType = hdr & 0xF0;
-        let mult = 1, remLen = 0, lenBytes = 0, b;
-        do {
-          if (pos + 1 + lenBytes >= bytes.length) return;
-          b = bytes[pos + 1 + lenBytes];
-          remLen += (b & 127) * mult;
-          mult *= 128; lenBytes++;
-        } while ((b & 128) !== 0);
-        const pktStart = pos + 1 + lenBytes;
-        const pktEnd = pktStart + remLen;
-        if (pktEnd > bytes.length) break;
+function anyDonorSocketReady() {
+  return donorSockets.some(s => s && s.ready && s.ws && s.ws.readyState === WebSocket.OPEN);
+}
 
-        if (pktType === 0x20) {
-          donorWsOpen = true;
-          ws.send(buildMqttSubscribe(DONOR_TOPIC));
-          setDonorSyncStatus('Live public list connected', '#2ecc71');
-          if (pendingDonorPublish) {
-            setTimeout(() => {
-              pendingDonorPublish = false;
-              publishDonorList();
-            }, 350);
-          }
-        } else if (pktType === 0x30) {
-          const tLen = (bytes[pktStart] << 8) | bytes[pktStart + 1];
-          const qos = (hdr & 0x06) >> 1;
-          const payStart = pktStart + 2 + tLen + (qos > 0 ? 2 : 0);
-          if (payStart <= pktEnd) {
-            try {
-              const txt = new TextDecoder().decode(bytes.slice(payStart, pktEnd));
-              const parsed = JSON.parse(txt);
-              if (Array.isArray(parsed)) mergeDonors(parsed);
-            } catch (e) {}
-          }
-        }
-        pos = pktEnd;
+function flushUnsyncedDonors() {
+  if (!unsyncedDonors.length || !anyDonorSocketReady()) return;
+  const toSend = [...unsyncedDonors];
+  let sentCount = 0;
+  toSend.forEach(item => {
+    const topic = DONOR_ITEM_PREFIX + item.id;
+    const pkt = buildMqttPublishRetain(topic, JSON.stringify(item));
+    donorSockets.forEach(s => {
+      if (s && s.ready && s.ws && s.ws.readyState === WebSocket.OPEN) {
+        try { s.ws.send(pkt); sentCount++; } catch (e) {}
       }
-    };
-    ws.onerror = () => {
-      donorWsOpen = false;
-      if (bIdx + 1 < WSS_BROKERS.length) {
-        donorWs = null;
-        connectDonorRelay(bIdx + 1);
-      } else {
-        setDonorSyncStatus('Offline — showing saved list', '#ffa502');
-      }
-    };
-    ws.onclose = () => { donorWsOpen = false; donorWs = null; };
-  } catch (e) {
-    setDonorSyncStatus('Offline — showing saved list', '#ffa502');
+    });
+  });
+  if (sentCount > 0) {
+    unsyncedDonors = [];
+    saveCachedDonors();
+    setDonorSyncStatus('Live list synced for everyone!', '#2ecc71');
   }
 }
 
-function publishDonorList() {
-  if (donorWs && donorWs.readyState === WebSocket.OPEN && donorWsOpen) {
+function connectDonorRelays() {
+  const brokers = WSS_BROKERS;
+  brokers.forEach((url, idx) => {
+    if (donorSockets[idx] && donorSockets[idx].ws &&
+        (donorSockets[idx].ws.readyState === WebSocket.OPEN || donorSockets[idx].ws.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+    const slot = { ws: null, ready: false };
+    donorSockets[idx] = slot;
     try {
-      const compact = JSON.stringify(donorList.slice(0, 60));
-      donorWs.send(buildMqttPublishRetain(DONOR_TOPIC, compact));
-      setDonorSyncStatus('Public list updated for everyone!', '#2ecc71');
-    } catch (e) {}
+      const ws = new WebSocket(url, 'mqtt');
+      ws.binaryType = 'arraybuffer';
+      slot.ws = ws;
+      ws.onopen = () => {
+        ws.send(buildMqttConnect('sad_d' + idx + '_' + Math.random().toString(36).slice(2, 8)));
+      };
+      ws.onmessage = (ev) => {
+        const bytes = new Uint8Array(ev.data);
+        let pos = 0;
+        while (pos < bytes.length) {
+          const hdr = bytes[pos];
+          const pktType = hdr & 0xF0;
+          let mult = 1, remLen = 0, lenBytes = 0, b;
+          do {
+            if (pos + 1 + lenBytes >= bytes.length) return;
+            b = bytes[pos + 1 + lenBytes];
+            remLen += (b & 127) * mult;
+            mult *= 128; lenBytes++;
+          } while ((b & 128) !== 0);
+          const pktStart = pos + 1 + lenBytes;
+          const pktEnd = pktStart + remLen;
+          if (pktEnd > bytes.length) break;
+
+          if (pktType === 0x20) {
+            slot.ready = true;
+            // Subscribe to per-donor retained wildcard AND legacy single-list topic!
+            ws.send(buildMqttSubscribe(DONOR_ITEM_WILD));
+            ws.send(buildMqttSubscribe(DONOR_LEGACY_TOPIC));
+            setDonorSyncStatus('Live public list connected', '#2ecc71');
+            setTimeout(() => flushUnsyncedDonors(), 280);
+          } else if (pktType === 0x30) {
+            const tLen = (bytes[pktStart] << 8) | bytes[pktStart + 1];
+            const qos = (hdr & 0x06) >> 1;
+            const payStart = pktStart + 2 + tLen + (qos > 0 ? 2 : 0);
+            if (payStart <= pktEnd) {
+              try {
+                const txt = new TextDecoder().decode(bytes.slice(payStart, pktEnd));
+                const parsed = JSON.parse(txt);
+                if (Array.isArray(parsed)) mergeDonors(parsed);
+                else if (parsed && parsed.id && typeof parsed.n === 'string') {
+                  if (mergeDonorItem(parsed)) { saveCachedDonors(); renderDonorWall(); }
+                }
+              } catch (e) {}
+            }
+          }
+          pos = pktEnd;
+        }
+      };
+      ws.onerror = () => {
+        slot.ready = false;
+        if (!anyDonorSocketReady()) setDonorSyncStatus('Offline — showing saved list', '#ffa502');
+      };
+      ws.onclose = () => { slot.ready = false; slot.ws = null; };
+    } catch (e) {
+      slot.ready = false;
+    }
+  });
+}
+
+function publishDonorItem(entry) {
+  const pkt = buildMqttPublishRetain(DONOR_ITEM_PREFIX + entry.id, JSON.stringify(entry));
+  let sent = 0;
+  donorSockets.forEach(s => {
+    if (s && s.ready && s.ws && s.ws.readyState === WebSocket.OPEN) {
+      try { s.ws.send(pkt); sent++; } catch (e) {}
+    }
+  });
+  if (sent === 0) {
+    unsyncedDonors.push(entry);
+    saveCachedDonors();
+    setDonorSyncStatus('Saved! Syncing as soon as online...', '#ffa502');
+    connectDonorRelays();
   } else {
-    pendingDonorPublish = true;
-    connectDonorRelay(0);
+    setDonorSyncStatus('Public list updated for everyone!', '#2ecc71');
   }
 }
+
+function copyUpiId() {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(DONATE_UPI_PA).catch(() => {});
+  }
+  const fb = document.getElementById('donate-feedback');
+  if (fb) { fb.style.color = '#00f2fe'; fb.innerText = 'UPI ID copied: ' + DONATE_UPI_PA; }
+}
+
+function renderPendingBanner() {
+  const banner = document.getElementById('pending-donor-banner');
+  const txt = document.getElementById('pending-donor-text');
+  if (!banner || !txt) return;
+  try {
+    const raw = localStorage.getItem(DONOR_PENDING_KEY);
+    if (!raw) { banner.style.display = 'none'; return; }
+    const pd = JSON.parse(raw);
+    if (!pd || (!pd.n && !pd.a)) { banner.style.display = 'none'; return; }
+    if (pd.n) {
+      txt.innerText = 'Payment done? Tap to show "' + pd.n + '"' + (pd.a > 0 ? (' (₹' + pd.a + ')') : '') + ' in Supporters list!';
+      banner.style.display = 'flex';
+    } else {
+      // Name wasn't typed before UPI — prefill amount & prompt!
+      const aEl = document.getElementById('donate-amt');
+      if (aEl && pd.a > 0 && !aEl.value) aEl.value = String(pd.a);
+      banner.style.display = 'none';
+      const fb = document.getElementById('donate-feedback');
+      if (fb) { fb.style.color = '#ffeaa7'; fb.innerText = 'Payment sesh hole Name likhe "ADD NAME" tap koro!'; }
+    }
+  } catch (e) { banner.style.display = 'none'; }
+}
+
+function confirmPendingDonor() {
+  try {
+    const raw = localStorage.getItem(DONOR_PENDING_KEY);
+    if (!raw) return;
+    const pd = JSON.parse(raw);
+    const nEl = document.getElementById('donate-name');
+    const aEl = document.getElementById('donate-amt');
+    if (pd.n && nEl) nEl.value = pd.n;
+    if (pd.a > 0 && aEl) aEl.value = String(pd.a);
+    localStorage.removeItem(DONOR_PENDING_KEY);
+    renderPendingBanner();
+    submitDonorEntry();
+  } catch (e) {}
+}
+
+function cancelPendingDonor() {
+  try { localStorage.removeItem(DONOR_PENDING_KEY); } catch (e) {}
+  renderPendingBanner();
+}
+
+function checkPendingDonorOnReturn(autoOpen) {
+  try {
+    const raw = localStorage.getItem(DONOR_PENDING_KEY);
+    if (!raw) return;
+    const pd = JSON.parse(raw);
+    // Only auto-prompt if initiated within the last 30 minutes
+    if (!pd || (Date.now() - (pd.t || 0)) > 30 * 60 * 1000) {
+      localStorage.removeItem(DONOR_PENDING_KEY);
+      return;
+    }
+    if (autoOpen && !isRunning) {
+      openDonateModal();
+    } else {
+      renderPendingBanner();
+    }
+  } catch (e) {}
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkPendingDonorOnReturn(true);
+});
+window.addEventListener('focus', () => checkPendingDonorOnReturn(false));
+window.addEventListener('pageshow', () => checkPendingDonorOnReturn(true));
+setTimeout(() => { checkPendingDonorOnReturn(true); if (unsyncedDonors.length) connectDonorRelays(); }, 900);
 
 function openDonateModal() {
   initAudio();
   const fb = document.getElementById('donate-feedback');
   if (fb) fb.innerText = '';
+  restoreDonateDraft();
+  renderPendingBanner();
   renderDonorWall();
   toggleModal('donate-modal', true);
-  connectDonorRelay(0);
+  connectDonorRelays();
 }
 
 function closeDonateModal() {
@@ -1636,16 +1899,26 @@ function renderDonorWall() {
 }
 
 function openUpiPay() {
+  const name = (document.getElementById('donate-name').value || '').trim().slice(0, 24);
   const amtRaw = (document.getElementById('donate-amt').value || '').trim();
-  const amt = Math.round(Number(amtRaw) || 0);
+  const amt = Math.max(0, Math.round(Number(amtRaw) || 0));
+  const fb = document.getElementById('donate-feedback');
+  saveDonateDraft();
+  // Auto-save pending donation BEFORE jumping to PhonePe / GPay / Navi!
+  try {
+    localStorage.setItem(DONOR_PENDING_KEY, JSON.stringify({ n: name, a: amt, t: Date.now() }));
+  } catch (e) {}
+  renderPendingBanner();
+
   let url = 'upi://pay?pa=' + encodeURIComponent(DONATE_UPI_PA) +
             '&pn=' + encodeURIComponent(DONATE_UPI_PN) +
             '&cu=INR&tn=' + encodeURIComponent('Shadow Anime Duel Support');
   if (amt > 0) url += '&am=' + amt;
-  const fb = document.getElementById('donate-feedback');
   if (fb) {
     fb.style.color = '#00f2fe';
-    fb.innerText = amt > 0 ? ('Opening UPI app for ₹' + amt + '...') : 'Opening UPI app...';
+    fb.innerText = name
+      ? ('Opening UPI app... Fire asle 1-tap-e naam add hobe!')
+      : ('Opening UPI app... Fire ese Name likhe ADD NAME tap koro!');
   }
   window.location.href = url;
 }
@@ -1661,19 +1934,23 @@ function submitDonorEntry() {
     return;
   }
   const entry = {
-    id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+    id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
     n: name,
     a: amt,
     t: Date.now()
   };
-  donorList.unshift(entry);
-  donorList = donorList.slice(0, 60);
+  mergeDonorItem(entry);
   saveCachedDonors();
   renderDonorWall();
-  publishDonorList();
+  publishDonorItem(entry);
+  try {
+    localStorage.removeItem(DONOR_PENDING_KEY);
+    localStorage.removeItem(DONOR_DRAFT_KEY);
+  } catch (e) {}
+  renderPendingBanner();
   nameEl.value = '';
   amtEl.value = '';
-  if (fb) { fb.style.color = '#2ecc71'; fb.innerText = 'Dhanyabad ' + name + '! Tomar naam list-e add hoyeche.'; }
+  if (fb) { fb.style.color = '#2ecc71'; fb.innerText = 'Dhanyabad ' + name + '! Tomar naam public list-e add hoyeche.'; }
 }
 
 // =========================================================================
@@ -2811,7 +3088,300 @@ function animEaseInOutQuad(u) { const x = Math.max(0, Math.min(1, u)); return x 
 function animEaseOutBack(u) { const x = Math.max(0, Math.min(1, u)); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
 function animLerp(a, b, u) { return a + (b - a) * u; }
 
+function drawPhotoFighterRig(ctx, f, spObj, x, y, dir, state, t, isFull, isCrouch, isDown, isStunned, vy, bodyRot, scaleMult, animP, hitFlash) {
+  const meta = CHAR_SPRITE_META[f.id];
+  const sc = scaleMult || 1.0;
+  const showBossAura = (f.id === 'ronaldo' && isBossBattle);
+  const awakened = isFull || state === 'super' || showBossAura;
+
+  const baseH = 118; // * 1.22 in arena = 144px tall crisp HD photorealistic fighter!
+  const drawW = baseH * (meta.w / meta.h);
+  const drawH = baseH;
+  const footAnchorOffset = (meta.footRx - 0.5) * drawW;
+
+  const p = (typeof animP === 'number') ? Math.max(0, Math.min(1, animP)) : 0.45;
+  let u = 0, mode = 'wind', smearStr = 0;
+  if (p < 0.18) { u = animEaseInOutQuad(p / 0.18); mode = 'wind'; smearStr = 0; }
+  else if (p < 0.42) { u = animEaseOutCubic((p - 0.18) / 0.24); mode = 'strike'; smearStr = u; }
+  else if (p < 0.68) { u = 1; mode = 'hold'; smearStr = 1.0 - (p - 0.42) * 0.7; }
+  else { u = animEaseInOutQuad((p - 0.68) / 0.32); mode = 'recover'; smearStr = Math.max(0, 0.8 * (1 - u * 1.4)); }
+
+  const blend = (wV, pkV, baseV) => {
+    if (mode === 'wind') return animLerp(baseV, wV, u);
+    if (mode === 'strike') return animLerp(wV, pkV, u);
+    if (mode === 'hold') return pkV;
+    return animLerp(pkV, baseV, u);
+  };
+
+  let ox = 0, oy = Math.sin(t * 0.14) * 1.8, rot = 0;
+  let sx = 1.0, sy = 1.0 + Math.sin(t * 0.14) * 0.014;
+  if (isFull && !isCrouch && !isDown && !bodyRot && (f.id === 'gojo' || f.id === 'goku' || f.id === 'ronaldo' || f.id === 'denji')) {
+    oy = -5.5 + Math.sin(t * 0.16) * 2.8;
+  }
+
+  if (isCrouch) { sy = 0.72; sx = 1.16; rot = 0.14; oy = 2; }
+  else if (vy < -1) { sy = 1.08; sx = 0.93; rot = 0.08; }
+  else if (state === 'walk') {
+    const sw = Math.sin(t * 0.24);
+    oy = -Math.abs(sw) * 5.2;
+    rot = 0.09 + sw * 0.04;
+    sy = 1.0 + Math.abs(sw) * 0.03;
+  } else if (state === 'siuuu') {
+    oy = -18 + Math.sin(t * 0.24) * 3;
+    rot = -0.10; sx = 1.06; sy = 1.06;
+  } else if (state === 'punch') {
+    ox = blend(-7, 20, 0); rot = blend(-0.08, 0.22, 0); sx = blend(0.95, 1.08, 1); sy = blend(0.98, 0.97, 1);
+  } else if (state === 'punch2') {
+    ox = blend(-9, 24, 0); rot = blend(-0.12, 0.26, 0); sx = blend(0.93, 1.12, 1); sy = blend(0.96, 0.96, 1);
+  } else if (state === 'punch3') {
+    ox = blend(0, 18, 0); oy = blend(8, -24, 0); rot = blend(0.16, -0.16, 0); sy = blend(0.86, 1.12, 1); sx = blend(1.08, 0.94, 1);
+  } else if (state === 'sp_punch') {
+    ox = blend(-12, 28, 0); rot = blend(-0.14, 0.30, 0); sx = blend(0.92, 1.15, 1); sy = blend(0.95, 0.95, 1);
+  } else if (state === 'kick') {
+    ox = blend(-6, 18, 0); oy = blend(0, -10, 0); rot = blend(0.06, -0.32, 0); sx = blend(0.95, 1.06, 1);
+  } else if (state === 'sp_kick') {
+    ox = blend(-8, 22, 0); oy = blend(0, -26, 0); rot = blend(0.10, -0.44, 0); sx = blend(0.94, 1.08, 1);
+  } else if (state === 'sweep') {
+    ox = blend(-4, 20, 0); sy = blend(0.82, 0.68, 1); sx = blend(1.08, 1.18, 1); rot = blend(0.16, -0.38, 0); oy = 4;
+  } else if (state === 'grab_clinch') {
+    ox = blend(-4, 16, 0); rot = blend(0.04, 0.20, 0); sx = 1.04;
+  } else if (state === 'block') {
+    ox = -4; sx = 1.04; sy = 0.94; rot = -0.08;
+  } else if (state === 'super_dash') {
+    ox = 8; rot = 0.28; sx = 1.08; sy = 0.96; smearStr = 0.85;
+  } else if (state === 'super_fire') {
+    ox = 6; rot = 0.14; sx = 1.05;
+  } else if (state === 'super' || state === 'super_charge') {
+    oy = -4 + Math.sin(t * 0.22) * 2.5; sx = 1.04; sy = 1.04;
+  } else if (state === 'super_flip') {
+    rot = -0.25; smearStr = 0.95;
+  }
+
+  if (isStunned) { ox = -10; rot = -0.24; sx = 0.96; }
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir * sc, sc);
+
+  // 1. Soft Dual-Layer Contact Shadow & Colored Floor Reflection
+  const hRatio = Math.max(0.22, 1 + y / 220);
+  if (!bodyRot) {
+    const shGrad = ctx.createRadialGradient(ox * 0.4, 2, 2, ox * 0.4, 2, (isDown ? 52 : 34) * hRatio);
+    shGrad.addColorStop(0, 'rgba(0,0,0,' + (0.74 * hRatio).toFixed(2) + ')');
+    shGrad.addColorStop(0.55, 'rgba(0,0,0,' + (0.34 * hRatio).toFixed(2) + ')');
+    shGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shGrad;
+    ctx.beginPath(); ctx.ellipse(ox * 0.4, 2, (isDown ? 52 : 34) * hRatio, 8.2 * hRatio, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  if (!isDown && !bodyRot && y > -18 && !isCrouch && !isStunned) {
+    ctx.save();
+    ctx.globalAlpha = awakened ? 0.18 : 0.10;
+    ctx.translate(ox * 0.4, 4);
+    ctx.scale(1, -0.28);
+    ctx.drawImage(spObj.img, -drawW / 2 - footAnchorOffset, -drawH, drawW, drawH);
+    ctx.restore();
+  }
+
+  // 2. Transform Rig (Bottom-Center Foot Pivot!)
+  if (isDown) { ctx.rotate(-Math.PI / 2); ctx.translate(10, 0); }
+  if (bodyRot) { ctx.translate(0, -drawH * 0.48); ctx.rotate(bodyRot); ctx.translate(0, drawH * 0.48); }
+  ctx.translate(ox, oy);
+  ctx.rotate(rot);
+  ctx.scale(sx, sy);
+
+  // 3. Awakened / Boss Back Aura & Dynamic Props (NO shadowBlur!)
+  if (awakened) {
+    ctx.save();
+    const pR = 82 + Math.sin(t * 0.28) * 7;
+    const ag = ctx.createRadialGradient(0, -drawH * 0.52, 8, 0, -drawH * 0.52, pR);
+    ag.addColorStop(0, f.aura + (showBossAura && !isFull ? '66' : 'aa'));
+    ag.addColorStop(0.55, f.aura + '38');
+    ag.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = ag;
+    ctx.beginPath(); ctx.ellipse(0, -drawH * 0.50, 50 + Math.sin(t * 0.26) * 5, 76, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Glowing photo silhouette rim behind the character!
+    if (spObj.auraCv) {
+      const auraS = 1.07 + Math.sin(t * 0.3) * 0.03;
+      ctx.save();
+      ctx.globalAlpha = 0.52;
+      ctx.translate(0, -drawH * 0.5);
+      ctx.scale(auraS, auraS);
+      ctx.drawImage(spObj.auraCv, -drawW / 2 - footAnchorOffset, -drawH * 0.5, drawW, drawH);
+      ctx.restore();
+    }
+
+    // Rising elemental flame tongues behind photo sprite
+    for (let fl = 0; fl < 5; fl++) {
+      const fx = -24 + fl * 12 + Math.sin(t * 0.25 + fl) * 4;
+      const fh = 28 + ((t * 3 + fl * 17) % 42);
+      ctx.fillStyle = f.aura + '48';
+      ctx.beginPath();
+      ctx.moveTo(fx - 4.5, -2);
+      ctx.quadraticCurveTo(fx + Math.sin(t * 0.3 + fl) * 6, -fh * 0.5, fx, -fh);
+      ctx.quadraticCurveTo(fx - Math.sin(t * 0.3 + fl) * 6, -fh * 0.5, fx + 4.5, -2);
+      ctx.fill();
+    }
+
+    if (f.id === 'gojo') {
+      ctx.strokeStyle = 'rgba(0, 242, 254, 0.56)'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, -drawH * 0.54, 48 + Math.sin(t * 0.16) * 4, 0, Math.PI * 2); ctx.stroke();
+      const bx = Math.cos(t * 0.16) * 46, by = -drawH * 0.56 + Math.sin(t * 0.16) * 18;
+      ctx.fillStyle = '#00f2fe'; ctx.beginPath(); ctx.arc(bx, by, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff3f34'; ctx.beginPath(); ctx.arc(-bx, -drawH * 1.12 - by, 7.5, 0, Math.PI * 2); ctx.fill();
+    } else if (f.id === 'sukuna') {
+      ctx.strokeStyle = '#ff3f34'; ctx.lineWidth = 2.6;
+      for (let sl = 0; sl < 6; sl++) {
+        const sa = t * 0.12 + sl * (Math.PI / 3);
+        const lx = Math.cos(sa) * 44, ly = -drawH * 0.52 + Math.sin(sa) * 32;
+        ctx.beginPath(); ctx.moveTo(lx - 9, ly - 9); ctx.lineTo(lx + 9, ly + 9); ctx.stroke();
+      }
+    } else if (f.id === 'naruto') {
+      for (let tl = -4; tl <= 4; tl++) {
+        const wv = Math.sin(t * 0.24 + tl * 0.9) * 10;
+        ctx.strokeStyle = tl % 2 === 0 ? '#ff9f43' : '#ff4757'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-6, -42); ctx.quadraticCurveTo(-36, -68 + tl * 10, -58, -88 + tl * 13 + wv); ctx.stroke();
+      }
+    } else if (f.id === 'luffy') {
+      for (let c = 0; c < 8; c++) {
+        const ca = Math.PI * 0.8 + (c / 7) * Math.PI * 1.4;
+        const cx = Math.cos(ca) * 34, cy = -drawH * 0.62 + Math.sin(ca) * 24 + Math.sin(t * 0.22 + c) * 2.5;
+        ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.beginPath(); ctx.arc(cx, cy, 7.5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (f.id === 'tanjiro') {
+      ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.arc(0, -drawH * 0.54, 46, 0, Math.PI * 2); ctx.stroke();
+      for (let fl = 0; fl < 10; fl++) {
+        const fa = t * 0.10 + (fl / 10) * Math.PI * 2;
+        ctx.fillStyle = fl % 2 === 0 ? '#ffa502' : '#ff3f34';
+        ctx.beginPath(); ctx.arc(Math.cos(fa) * 48, -drawH * 0.54 + Math.sin(fa) * 48, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (f.id === 'goku') {
+      ctx.strokeStyle = '#00f2fe'; ctx.lineWidth = 2.4;
+      for (let lt = 0; lt < 3; lt++) {
+        const lx = (Math.random() - 0.5) * 56;
+        ctx.beginPath(); ctx.moveTo(lx, -10); ctx.lineTo(lx + (Math.random() - 0.5) * 18, -52); ctx.lineTo(lx + (Math.random() - 0.5) * 18, -98); ctx.stroke();
+      }
+    } else if (f.id === 'ronaldo') {
+      ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 3.0;
+      ctx.beginPath(); ctx.ellipse(0, -drawH * 0.98, 22, 6, 0, 0, Math.PI * 2); ctx.stroke();
+      if (!bodyRot) {
+        const ba = t * 0.14;
+        draw3DFootball(ctx, Math.cos(ba) * 38, -32 + Math.sin(ba) * 10, 8.5, t * 0.35, '#f1c40f');
+      }
+    } else if (f.id === 'denji') {
+      ctx.strokeStyle = '#ff3f34'; ctx.lineWidth = 2.4;
+      for (let sp = 0; sp < 4; sp++) {
+        const lx = (Math.random() - 0.5) * 58, ly = -24 - Math.random() * 68;
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + (Math.random() - 0.5) * 16, ly - 10); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // 4. EXACT PHOTOREALISTIC 3D CHARACTER PHOTO (anchored cleanly at feet!)
+  ctx.drawImage(spObj.img, -drawW / 2 - footAnchorOffset, -drawH, drawW, drawH);
+
+  // Full-form Denji adds spinning forehead & twin arm chainsaw blades!
+  if (f.id === 'denji' && (isFull || state === 'super' || state === 'super_dash')) {
+    drawChainsawBlade(ctx, 4, -drawH + 14, 42, 9, -0.35 + Math.sin(t * 0.4) * 0.04, t);
+    drawChainsawBlade(ctx, 16, -drawH * 0.56, 40, 8.5, 0.25, t);
+    drawChainsawBlade(ctx, -16, -drawH * 0.56, 36, 7.8, Math.PI - 0.45, t);
+  }
+  // Full-form Naruto spinning Wind Rasenshuriken right in front!
+  if (f.id === 'naruto' && isFull && state !== 'punch' && state !== 'sp_punch' && state !== 'super_fire') {
+    ctx.save(); ctx.translate(28, -68); ctx.rotate(t * 0.55);
+    ctx.fillStyle = 'rgba(0, 242, 254, 0.78)';
+    for (let rb = 0; rb < 4; rb++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.ellipse(10, 0, 10, 3, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // 5. KINETIC 3D ATTACK FX OVERLAYS (UNMISTAKABLE PUNCHES, KICKS, SWEEPS, GRABS, BLOCKS!)
+  if ((state === 'punch' || state === 'punch2' || state === 'punch3' || state === 'sp_punch') && smearStr > 0.12) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.95, smearStr);
+    const isUp = (state === 'punch3');
+    const isBig = (state === 'sp_punch' || state === 'punch2' || isUp || isFull);
+    if (isUp) {
+      // Rising flaming uppercut crescent + soaring spectral fist!
+      const uG = ctx.createLinearGradient(14, -40, 26, -126);
+      uG.addColorStop(0, 'rgba(255,255,255,0)'); uG.addColorStop(0.55, f.aura); uG.addColorStop(1, '#ffffff');
+      ctx.fillStyle = uG;
+      ctx.beginPath(); ctx.moveTo(6, -34); ctx.quadraticCurveTo(44, -66, 26, -126); ctx.quadraticCurveTo(18, -74, 6, -34); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = f.aura; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(14, -130, 18, 16, 5); ctx.fill(); ctx.stroke();
+    } else {
+      const reach = (state === 'sp_punch' ? 54 : (state === 'punch2' ? 48 : 44));
+      const fy = (state === 'punch2' ? -78 : -72);
+      const smG = ctx.createLinearGradient(10, fy, reach + 10, fy);
+      smG.addColorStop(0, 'rgba(255,255,255,0)'); smG.addColorStop(0.5, f.aura + 'dd'); smG.addColorStop(1, '#ffffff');
+      ctx.fillStyle = smG;
+      ctx.beginPath();
+      ctx.moveTo(10, fy - (isBig ? 14 : 10));
+      ctx.lineTo(reach + 12, fy);
+      ctx.lineTo(10, fy + (isBig ? 14 : 10));
+      ctx.closePath(); ctx.fill();
+      // Crisp spectral 3D fist bursting straight forward!
+      ctx.fillStyle = '#ffeaa7'; ctx.strokeStyle = f.aura; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(reach - 8, fy - 9, 20, 18, 6); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(reach + 6, fy, (isBig ? 18 : 13) * smearStr, -1.1, 1.1); ctx.stroke();
+      if (f.id === 'tanjiro') {
+        // Horizontal blazing Nichirin katana slash arc!
+        ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(10, fy, reach + 12, -0.7, 0.5); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  } else if ((state === 'kick' || state === 'sp_kick' || state === 'sweep' || state === 'super_flip') && smearStr > 0.12) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.95, smearStr);
+    if (state === 'sweep') {
+      ctx.strokeStyle = f.aura; ctx.lineWidth = 12 * smearStr; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-14, -10); ctx.quadraticCurveTo(22, -4, 58, -14); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4 * smearStr;
+      ctx.beginPath(); ctx.moveTo(-6, -10); ctx.lineTo(58, -14); ctx.stroke();
+      drawSculptedBoot(ctx, 50, -14, f.id, true, f.aura);
+    } else {
+      const isHigh = (state === 'sp_kick' || state === 'super_flip');
+      const arcR = isHigh ? 58 : 52;
+      const ky = isHigh ? -72 : -54;
+      ctx.strokeStyle = f.aura; ctx.lineWidth = (isHigh ? 15 : 12) * smearStr; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(4, ky, arcR, isHigh ? -1.05 : -0.65, isHigh ? 0.52 : 0.72); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.2 * smearStr;
+      ctx.beginPath(); ctx.arc(4, ky, arcR + 2, isHigh ? -0.9 : -0.5, isHigh ? 0.42 : 0.62); ctx.stroke();
+      drawSculptedBoot(ctx, isHigh ? 48 : 50, isHigh ? -84 : -54, f.id, true, f.aura);
+    }
+    ctx.restore();
+  } else if (state === 'grab_clinch') {
+    ctx.strokeStyle = '#2ecc71'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.arc(28, -66, 18, 0, Math.PI * 2); ctx.stroke();
+  } else if (state === 'block') {
+    const sg = ctx.createLinearGradient(10, -110, 48, -24);
+    sg.addColorStop(0, 'rgba(0, 242, 254, 0.50)'); sg.addColorStop(1, 'rgba(0, 120, 255, 0.14)');
+    ctx.strokeStyle = '#00f2fe'; ctx.lineWidth = 3.8; ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(16, -68, 48, -1.15, 1.15); ctx.stroke(); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(16, -68, 42, -0.85, 0.85); ctx.stroke();
+  }
+
+  // 6. Exact Photo-Silhouette Hit-Flash Mask (Zero shadowBlur!)
+  if (hitFlash && hitFlash > 0 && spObj.flashCv) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.75, hitFlash * 0.15);
+    ctx.drawImage(spObj.flashCv, -drawW / 2 - footAnchorOffset, -drawH, drawW, drawH);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
 function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDown, isStunned, vy, bodyRot, scaleMult, animP, hitFlash) {
+  if (f && f.id !== 'dolli' && CHAR_SPRITES[f.id] && CHAR_SPRITES[f.id].ready) {
+    drawPhotoFighterRig(ctx, f, CHAR_SPRITES[f.id], x, y, dir, state, t, isFull, isCrouch, isDown, isStunned, vy, bodyRot, scaleMult, animP, hitFlash);
+    return;
+  }
   ctx.save();
   ctx.translate(x, y);
   const sc = scaleMult || 1.0;
@@ -3776,6 +4346,19 @@ function drawPortrait(canvas, fighter, isFull) {
   bg.addColorStop(1, '#140e1a');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, cw, ch);
+  const spObj = CHAR_SPRITES[fighter.id];
+  const meta = CHAR_SPRITE_META[fighter.id];
+  if (fighter.id !== 'dolli' && spObj && spObj.ready && meta) {
+    ctx.save();
+    if (isFull) {
+      const gg = ctx.createRadialGradient(cw * 0.5, ch * 0.5, 2, cw * 0.5, ch * 0.5, cw * 0.65);
+      gg.addColorStop(0, fighter.aura + '88'); gg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gg; ctx.fillRect(0, 0, cw, ch);
+    }
+    ctx.drawImage(spObj.img, meta.px, meta.py, meta.ps, meta.ps, 0, 0, cw, ch);
+    ctx.restore();
+    return;
+  }
   const sc = (cw / 42) * 0.88;
   ctx.save();
   ctx.scale(sc, sc);
@@ -4259,6 +4842,72 @@ function triggerMiniHit(s, fxX, fxY, col, shake) {
   shockwaves.push({ x: fxX, y: fxY, r: 10, color: col, life: 18 });
 }
 
+function drawSuperHeroCutIn(ctx, w, h, fighter, p) {
+  if (p > 0.24) return;
+  const u = p / 0.24; // 0..1
+  const slideIn = u < 0.22 ? animEaseOutCubic(u / 0.22) : (u > 0.78 ? (1 - (u - 0.78) / 0.22) : 1);
+  if (slideIn <= 0.02) return;
+
+  ctx.save();
+  const bandH = Math.min(118, h * 0.30);
+  const bandY = h * 0.34;
+  ctx.globalAlpha = Math.min(0.96, slideIn * 1.1);
+
+  // Slanted diagonal anime manga banner
+  ctx.beginPath();
+  ctx.moveTo(0, bandY - 14);
+  ctx.lineTo(w, bandY - 34);
+  ctx.lineTo(w, bandY + bandH - 12);
+  ctx.lineTo(0, bandY + bandH + 8);
+  ctx.closePath();
+  const bgG = ctx.createLinearGradient(0, bandY, w, bandY + bandH);
+  bgG.addColorStop(0, '#090710');
+  bgG.addColorStop(0.5, fighter.aura + 'cc');
+  bgG.addColorStop(1, '#090710');
+  ctx.fillStyle = bgG;
+  ctx.fill();
+  ctx.strokeStyle = '#ffeaa7';
+  ctx.lineWidth = 3.2;
+  ctx.stroke();
+
+  // Horizontal speed lines inside clipped banner
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 12; i++) {
+    const sy = bandY - 24 + (i / 11) * (bandH + 24);
+    const sx = ((i * 97 + p * 1800) % w);
+    ctx.beginPath(); ctx.moveTo(sx - 60, sy); ctx.lineTo(sx + 80, sy - 6); ctx.stroke();
+  }
+
+  // Exact photorealistic hero portrait bust bursting through the banner!
+  const spObj = CHAR_SPRITES[fighter.id];
+  const meta = CHAR_SPRITE_META[fighter.id];
+  const heroX = w * 0.22 + (1 - slideIn) * (-w * 0.25);
+  if (fighter.id !== 'dolli' && spObj && spObj.ready && meta) {
+    const dstH = bandH * 1.75;
+    const dstW = dstH * (meta.w / meta.h);
+    ctx.drawImage(spObj.img, heroX - dstW * 0.5, bandY - 18, dstW, dstH);
+  } else {
+    drawAnimeCharacter(ctx, fighter, heroX, bandY + bandH + 34, 1, 'super', Math.floor(p * 120), true, false, false, false, 0, 0, 1.35, 0.45, 0);
+  }
+
+  // Bold slanted move title text
+  ctx.fillStyle = '#050408';
+  ctx.font = 'italic 900 ' + Math.round(Math.min(34, h * 0.085)) + 'px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(fighter.superName + '!', w * 0.40 + 3, bandY + bandH * 0.52 + 3);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(fighter.superName + '!', w * 0.40, bandY + bandH * 0.52);
+
+  ctx.fillStyle = '#ffeaa7';
+  ctx.font = '900 ' + Math.round(Math.min(16, h * 0.04)) + 'px sans-serif';
+  ctx.fillText(fighter.fullName, w * 0.40, bandY + bandH * 0.24);
+  ctx.restore();
+  ctx.restore();
+}
+
 function updateSuperChoreography(ctx, w, h, groundY) {
   const s = activeSuper;
   if (!s) { cameraZoom += (1.0 - cameraZoom) * 0.15; return; }
@@ -4295,6 +4944,17 @@ function updateSuperChoreography(ctx, w, h, groundY) {
     for (let st = 0; st < 40; st++) {
       ctx.fillStyle = st % 2 === 0 ? '#ffffff' : '#00f2fe';
       ctx.fillRect((st * 137 + s.tickCount * 4) % w, (st * 89 + s.tickCount * 2) % groundY, 2.2, 2.2);
+    }
+    if (p < 0.30) {
+      // Shattering glass-space fracture lines across Gojo's Domain Expansion!
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)'; ctx.lineWidth = 1.6;
+      for (let fr = 0; fr < 8; fr++) {
+        const fa = (fr / 8) * Math.PI * 2;
+        ctx.beginPath(); ctx.moveTo(w * 0.5, groundY * 0.45);
+        ctx.lineTo(w * 0.5 + Math.cos(fa) * w * 0.25, groundY * 0.45 + Math.sin(fa) * groundY * 0.35);
+        ctx.lineTo(w * 0.5 + Math.cos(fa + 0.14) * w * 0.65, groundY * 0.45 + Math.sin(fa - 0.12) * groundY * 0.75);
+        ctx.stroke();
+      }
     }
 
     if (p < 0.25) {
@@ -4523,6 +5183,10 @@ function updateSuperChoreography(ctx, w, h, groundY) {
           x: tX + ox + slide, y: groundY - Math.abs(Math.sin(s.tickCount * 0.25 + idx)) * 38,
           dir: ox < 0 ? 1 : -1, state: idx % 2 === 0 ? 'punch' : 'sp_kick', rot: 0
         });
+        if (cp < 0.22) {
+          ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.75 * (1 - cp / 0.22)).toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(tX + ox + slide, groundY - 46, 26 + cp * 60, 0, Math.PI * 2); ctx.fill();
+        }
       });
       cD.x = cX; cD.y = groundY; cD.state = 'super_charge';
       tD.isStun = true; tD.y = groundY - Math.sin(cp * Math.PI) * 58;
@@ -4657,7 +5321,13 @@ function updateSuperChoreography(ctx, w, h, groundY) {
 
       if (sp >= 0.78) {
         tD.isStun = true; tD.x = Math.max(45, Math.min(w - 45, netX + (d > 0 ? 18 : 74)));
-        // Victory golden confetti bursts!
+        // Giant SIUUU! GOLAZO! Stadium Banner + Golden Confetti!
+        ctx.fillStyle = '#050408';
+        ctx.font = 'italic 900 ' + Math.round(Math.min(46, h * 0.12)) + 'px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('GOLAZO! SIUUU!', w * 0.5 + 3, h * 0.24 + 3);
+        ctx.fillStyle = '#f1c40f';
+        ctx.fillText('GOLAZO! SIUUU!', w * 0.5, h * 0.24);
         for (let cf = 0; cf < 14; cf++) {
           ctx.fillStyle = cf % 2 === 0 ? '#f1c40f' : '#00f2fe';
           ctx.fillRect((tX + (cf - 7) * 26 + s.tickCount * 2) % w, (cf * 47 + s.tickCount * 5) % groundY, 6, 4);
@@ -4782,6 +5452,10 @@ function updateSuperChoreography(ctx, w, h, groundY) {
       }
     }
   }
+
+  // Giant Diagonal Photorealistic Anime Hero Cut-In Opening Flash!
+  const heroF = s.owner === 1 ? FIGHTERS[p1Idx] : FIGHTERS[p2Idx];
+  drawSuperHeroCutIn(ctx, w, h, heroF, p);
 
   // Sleek Cinematic Anime Letterbox Bars sliding in during Super Powers!
   const lbEase = Math.min(1, p * 6, (1 - p) * 6);

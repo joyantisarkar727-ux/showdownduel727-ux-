@@ -2716,71 +2716,104 @@ function drawVolumetricLimb(ctx, x1, y1, x2, y2, w1, w2, baseCol, hiCol, shadowC
   ctx.restore();
 }
 
-function drawSculptedBoot(ctx, ax, ay, fid, isKick, auraCol) {
+function drawSculptedBoot(ctx, ax, ay, fid, isKick, auraCol, bootRot) {
   ctx.save();
   ctx.translate(ax, ay);
-
-  let mainCol = '#161a24', hiCol = '#475569', soleCol = '#0b0d12', trimCol = null;
-  if (fid === 'ronaldo') {
-    mainCol = '#f1c40f'; hiCol = '#fff5b8'; soleCol = '#0e5a63'; trimCol = '#00f2fe';
-  } else if (fid === 'denji') {
-    mainCol = '#f8f9fa'; hiCol = '#ffffff'; soleCol = '#2d3436'; trimCol = '#e74c3c';
-  } else if (fid === 'tanjiro') {
-    mainCol = '#c0392b'; hiCol = '#ff7675'; soleCol = '#3b2416'; trimCol = '#f5deb3';
-  } else if (fid === 'luffy' || fid === 'sukuna') {
-    mainCol = '#d49b6a'; hiCol = '#ffe7cc'; soleCol = '#6f4e37'; trimCol = '#f1c40f';
-  } else if (fid === 'goku') {
-    mainCol = '#1b4f72'; hiCol = '#54a0ff'; soleCol = '#0b2538'; trimCol = '#f1c40f';
-  } else if (fid === 'naruto') {
-    mainCol = '#1e272e'; hiCol = '#576574'; soleCol = '#090c0f'; trimCol = '#ff9f43';
-  } else if (fid === 'gojo' || fid === 'dolli') {
-    mainCol = '#18181c'; hiCol = '#4a4e5a'; soleCol = '#050507'; trimCol = fid === 'gojo' ? '#00f2fe' : '#f5cd79';
-  }
+  if (bootRot) ctx.rotate(bootRot);
 
   if (isKick) {
-    const g = ctx.createRadialGradient(6, 1, 2, 6, 1, 16);
-    g.addColorStop(0, auraCol + 'bb');
+    const g = ctx.createRadialGradient(6, 1, 2, 6, 1, 17);
+    g.addColorStop(0, auraCol + 'cc');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(6, 1, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6, 1, 17, 0, Math.PI * 2); ctx.fill();
   }
 
-  const grad = ctx.createLinearGradient(0, -4, 0, 6);
-  grad.addColorStop(0, hiCol);
-  grad.addColorStop(0.45, mainCol);
-  grad.addColorStop(1, soleCol);
-
-  ctx.fillStyle = grad;
-  ctx.strokeStyle = '#09090d';
-  ctx.lineWidth = 1.1;
-  ctx.beginPath();
-  ctx.moveTo(-4, -3.5);
-  ctx.lineTo(4.5, -3.5);
-  ctx.quadraticCurveTo(13, -1.5, 13.5, 2.5);
-  ctx.lineTo(13, 5.2);
-  ctx.lineTo(-4.5, 5.2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Sole tread
-  ctx.fillStyle = soleCol;
-  ctx.fillRect(-4.5, 3.6, 17.5, 2.1);
-
-  // Specular toe-cap shine + stripe trim
-  if (trimCol) {
-    ctx.fillStyle = trimCol;
-    ctx.fillRect(-1.5, -0.5, 8.5, 1.8);
+  // Photo-exact footwear per fighter (3080-3087.png + Dolli)
+  if (fid === 'gojo') {
+    // 3080.png: Black & white high-top sneakers with white toe cap, white side panel, thick white sole
+    ctx.fillStyle = '#11121c'; ctx.strokeStyle = '#05050a'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(-4.5, -6); ctx.lineTo(4.5, -6); ctx.lineTo(6.5, -1); ctx.quadraticCurveTo(13.5, 0, 14, 3.8); ctx.lineTo(13.5, 5.5); ctx.lineTo(-5, 5.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // White side panel + white toe cap + thick white sole
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.moveTo(0, -1.5); ctx.lineTo(6, -1.5); ctx.lineTo(5, 3); ctx.lineTo(-1, 3); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(10.5, 2.2, 3.4, 2.0, 0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(-5, 3.6, 19, 2.4);
+  } else if (fid === 'denji') {
+    // 3084.png: Red & white Jordan-style high-top sneakers with black swoosh & laces
+    ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#111114'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(-4.5, -6); ctx.lineTo(4.5, -6); ctx.lineTo(6.5, -1); ctx.quadraticCurveTo(13.5, 0, 14, 3.8); ctx.lineTo(13.5, 5.5); ctx.lineTo(-5, 5.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Red heel collar & red toe trim + outsole
+    ctx.fillStyle = '#c81e1e';
+    ctx.fillRect(-4.5, -5.8, 5.2, 8.8);
+    ctx.beginPath(); ctx.moveTo(7.5, 0); ctx.quadraticCurveTo(13.5, 0.5, 13.8, 3.8); ctx.lineTo(7.2, 3.8); ctx.closePath(); ctx.fill();
+    ctx.fillRect(-5, 4.1, 19, 1.8);
+    // Crisp black swoosh + laces
+    ctx.strokeStyle = '#111114'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-1.5, 1.0); ctx.quadraticCurveTo(3.5, 2.8, 7.8, 0.2); ctx.stroke();
+    ctx.fillStyle = '#111114'; ctx.fillRect(2.5, -4.5, 2.6, 3.2);
+  } else if (fid === 'ronaldo') {
+    // 3085.png: White football cleats with royal-blue swoosh & gold studs
+    ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.moveTo(-4.5, -4.2); ctx.lineTo(4.5, -4); ctx.quadraticCurveTo(13.8, -1.2, 14.2, 2.8); ctx.lineTo(13.5, 4.8); ctx.lineTo(-5, 4.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Royal-blue swoosh
+    ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 1.9;
+    ctx.beginPath(); ctx.moveTo(0, 1.6); ctx.quadraticCurveTo(5.5, 2.8, 10.5, -0.2); ctx.stroke();
+    // Sole studs
+    ctx.fillStyle = '#d4af37';
+    for (let sx = -3.5; sx <= 11; sx += 4.5) ctx.fillRect(sx, 4.6, 1.8, 2.0);
+  } else if (fid === 'goku') {
+    // 3082.png: Blue martial-arts boot with vertical red stripe, gold rope ankle tie & red sole
+    ctx.fillStyle = '#0d47a1'; ctx.strokeStyle = '#07224f'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(-4.8, -8); ctx.lineTo(4.8, -8); ctx.lineTo(5.5, -1.5); ctx.quadraticCurveTo(13.2, -0.8, 13.8, 3.0); ctx.lineTo(13.2, 5.2); ctx.lineTo(-5, 5.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Vertical red trim & red sole
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(2.2, -7.8, 2.0, 9.5);
+    ctx.fillRect(-5, 3.6, 18.8, 2.0);
+    // Gold/tan rope ankle tie
+    ctx.strokeStyle = '#e5c158'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(-4.5, -2.5); ctx.lineTo(5.2, -2.5); ctx.stroke();
+  } else if (fid === 'naruto') {
+    // 3083.png: Black shin-high open-toe ninja sandals showing bare toes
+    ctx.fillStyle = '#171923'; ctx.strokeStyle = '#050608'; ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.moveTo(-4.8, -8); ctx.lineTo(4.5, -8); ctx.lineTo(5.2, 2.8); ctx.lineTo(-4.8, 3.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Bare toes peeking out
+    ctx.fillStyle = '#f2be93'; ctx.beginPath(); ctx.ellipse(8.8, 1.8, 4.6, 2.6, 0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#171923'; ctx.fillRect(4.5, -1.2, 3.6, 3.4); // Toe strap
+    ctx.fillStyle = '#090b10'; ctx.fillRect(-5.0, 3.4, 18.8, 2.2); // Flat thick rubber sole
+  } else if (fid === 'tanjiro') {
+    // 3086.png: Dark zori sandals with red straps over white wrapped ankle/socks
+    ctx.fillStyle = '#1a1114'; ctx.strokeStyle = '#090608'; ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.moveTo(-4.5, -3.5); ctx.lineTo(5.2, -3.2); ctx.quadraticCurveTo(12.8, -1.5, 13.0, 2.6); ctx.lineTo(-4.8, 2.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Red zori strap
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(0, 1.8); ctx.lineTo(7.2, -1.8); ctx.lineTo(10.5, 2.2); ctx.stroke();
+    ctx.fillStyle = '#e5e7eb'; ctx.fillRect(-5.0, 2.8, 18.2, 2.4); // White flat wooden base
+  } else if (fid === 'sukuna' || fid === 'luffy') {
+    // 3081.png (Sukuna dark strap sandals) / 3087.png (Luffy woven straw sandals)
+    ctx.fillStyle = fid === 'sukuna' ? '#e6bfa0' : '#efb88e';
+    ctx.strokeStyle = '#4a2c18'; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(-4.2, -3.5); ctx.lineTo(4.2, -3.2); ctx.quadraticCurveTo(13.0, -1.2, 13.2, 2.8); ctx.lineTo(-4.4, 2.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Strap
+    ctx.strokeStyle = '#161422'; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(-0.5, 2.4); ctx.lineTo(5.8, -1.8); ctx.lineTo(9.8, 2.4); ctx.stroke();
+    // Sole
+    ctx.fillStyle = fid === 'sukuna' ? '#3d251b' : '#b89448';
+    ctx.fillRect(-5.0, 2.8, 18.5, 2.5);
+  } else {
+    // Dolli sleek dress shoes
+    const grad = ctx.createLinearGradient(0, -4, 0, 6);
+    grad.addColorStop(0, '#475569'); grad.addColorStop(0.45, '#111115'); grad.addColorStop(1, '#050507');
+    ctx.fillStyle = grad; ctx.strokeStyle = '#09090d'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(-4, -3.5); ctx.lineTo(4.5, -3.5); ctx.quadraticCurveTo(13, -1.5, 13.5, 2.5); ctx.lineTo(13, 5.2); ctx.lineTo(-4.5, 5.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f5cd79'; ctx.fillRect(-1, -0.5, 7, 1.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.ellipse(8.5, -0.5, 3.0, 1.2, 0.3, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
-  ctx.beginPath();
-  ctx.ellipse(8.5, -0.5, 3.0, 1.2, 0.3, 0, Math.PI * 2);
-  ctx.fill();
 
   ctx.restore();
 }
 
-function drawSculptedHand(ctx, hx, hy, skin1, skin2, skinDark, poseType) {
+function drawSculptedHand(ctx, hx, hy, skin1, skin2, skinDark, poseType, hasClaws) {
   ctx.save();
   ctx.translate(hx, hy);
   const g = ctx.createRadialGradient(-1.5, -2.0, 0.8, 0, 0, 6.8);
@@ -2816,6 +2849,16 @@ function drawSculptedHand(ctx, hx, hy, skin1, skin2, skinDark, poseType) {
     ctx.beginPath();
     ctx.moveTo(-2, 1.2); ctx.lineTo(4, 1.2);
     ctx.stroke();
+  }
+  if (hasClaws) {
+    // 3081.png: Sukuna sharp black fingernails/claws
+    ctx.fillStyle = '#09070d';
+    const clawTips = (poseType === 'open' || poseType === 'grab_clinch')
+      ? [[8.5, -3.2], [8.8, -0.2], [8.5, 2.8], [2.4, -6.2]]
+      : [[4.8, -3.0], [5.2, -0.5], [4.8, 2.0]];
+    clawTips.forEach(([cx, cy]) => {
+      ctx.beginPath(); ctx.moveTo(cx - 1.5, cy - 0.8); ctx.lineTo(cx + 2.8, cy - 0.2); ctx.lineTo(cx - 1.2, cy + 1.0); ctx.closePath(); ctx.fill();
+    });
   }
   ctx.restore();
 }
@@ -3088,300 +3131,7 @@ function animEaseInOutQuad(u) { const x = Math.max(0, Math.min(1, u)); return x 
 function animEaseOutBack(u) { const x = Math.max(0, Math.min(1, u)); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
 function animLerp(a, b, u) { return a + (b - a) * u; }
 
-function drawPhotoFighterRig(ctx, f, spObj, x, y, dir, state, t, isFull, isCrouch, isDown, isStunned, vy, bodyRot, scaleMult, animP, hitFlash) {
-  const meta = CHAR_SPRITE_META[f.id];
-  const sc = scaleMult || 1.0;
-  const showBossAura = (f.id === 'ronaldo' && isBossBattle);
-  const awakened = isFull || state === 'super' || showBossAura;
-
-  const baseH = 118; // * 1.22 in arena = 144px tall crisp HD photorealistic fighter!
-  const drawW = baseH * (meta.w / meta.h);
-  const drawH = baseH;
-  const footAnchorOffset = (meta.footRx - 0.5) * drawW;
-
-  const p = (typeof animP === 'number') ? Math.max(0, Math.min(1, animP)) : 0.45;
-  let u = 0, mode = 'wind', smearStr = 0;
-  if (p < 0.18) { u = animEaseInOutQuad(p / 0.18); mode = 'wind'; smearStr = 0; }
-  else if (p < 0.42) { u = animEaseOutCubic((p - 0.18) / 0.24); mode = 'strike'; smearStr = u; }
-  else if (p < 0.68) { u = 1; mode = 'hold'; smearStr = 1.0 - (p - 0.42) * 0.7; }
-  else { u = animEaseInOutQuad((p - 0.68) / 0.32); mode = 'recover'; smearStr = Math.max(0, 0.8 * (1 - u * 1.4)); }
-
-  const blend = (wV, pkV, baseV) => {
-    if (mode === 'wind') return animLerp(baseV, wV, u);
-    if (mode === 'strike') return animLerp(wV, pkV, u);
-    if (mode === 'hold') return pkV;
-    return animLerp(pkV, baseV, u);
-  };
-
-  let ox = 0, oy = Math.sin(t * 0.14) * 1.8, rot = 0;
-  let sx = 1.0, sy = 1.0 + Math.sin(t * 0.14) * 0.014;
-  if (isFull && !isCrouch && !isDown && !bodyRot && (f.id === 'gojo' || f.id === 'goku' || f.id === 'ronaldo' || f.id === 'denji')) {
-    oy = -5.5 + Math.sin(t * 0.16) * 2.8;
-  }
-
-  if (isCrouch) { sy = 0.72; sx = 1.16; rot = 0.14; oy = 2; }
-  else if (vy < -1) { sy = 1.08; sx = 0.93; rot = 0.08; }
-  else if (state === 'walk') {
-    const sw = Math.sin(t * 0.24);
-    oy = -Math.abs(sw) * 5.2;
-    rot = 0.09 + sw * 0.04;
-    sy = 1.0 + Math.abs(sw) * 0.03;
-  } else if (state === 'siuuu') {
-    oy = -18 + Math.sin(t * 0.24) * 3;
-    rot = -0.10; sx = 1.06; sy = 1.06;
-  } else if (state === 'punch') {
-    ox = blend(-7, 20, 0); rot = blend(-0.08, 0.22, 0); sx = blend(0.95, 1.08, 1); sy = blend(0.98, 0.97, 1);
-  } else if (state === 'punch2') {
-    ox = blend(-9, 24, 0); rot = blend(-0.12, 0.26, 0); sx = blend(0.93, 1.12, 1); sy = blend(0.96, 0.96, 1);
-  } else if (state === 'punch3') {
-    ox = blend(0, 18, 0); oy = blend(8, -24, 0); rot = blend(0.16, -0.16, 0); sy = blend(0.86, 1.12, 1); sx = blend(1.08, 0.94, 1);
-  } else if (state === 'sp_punch') {
-    ox = blend(-12, 28, 0); rot = blend(-0.14, 0.30, 0); sx = blend(0.92, 1.15, 1); sy = blend(0.95, 0.95, 1);
-  } else if (state === 'kick') {
-    ox = blend(-6, 18, 0); oy = blend(0, -10, 0); rot = blend(0.06, -0.32, 0); sx = blend(0.95, 1.06, 1);
-  } else if (state === 'sp_kick') {
-    ox = blend(-8, 22, 0); oy = blend(0, -26, 0); rot = blend(0.10, -0.44, 0); sx = blend(0.94, 1.08, 1);
-  } else if (state === 'sweep') {
-    ox = blend(-4, 20, 0); sy = blend(0.82, 0.68, 1); sx = blend(1.08, 1.18, 1); rot = blend(0.16, -0.38, 0); oy = 4;
-  } else if (state === 'grab_clinch') {
-    ox = blend(-4, 16, 0); rot = blend(0.04, 0.20, 0); sx = 1.04;
-  } else if (state === 'block') {
-    ox = -4; sx = 1.04; sy = 0.94; rot = -0.08;
-  } else if (state === 'super_dash') {
-    ox = 8; rot = 0.28; sx = 1.08; sy = 0.96; smearStr = 0.85;
-  } else if (state === 'super_fire') {
-    ox = 6; rot = 0.14; sx = 1.05;
-  } else if (state === 'super' || state === 'super_charge') {
-    oy = -4 + Math.sin(t * 0.22) * 2.5; sx = 1.04; sy = 1.04;
-  } else if (state === 'super_flip') {
-    rot = -0.25; smearStr = 0.95;
-  }
-
-  if (isStunned) { ox = -10; rot = -0.24; sx = 0.96; }
-
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(dir * sc, sc);
-
-  // 1. Soft Dual-Layer Contact Shadow & Colored Floor Reflection
-  const hRatio = Math.max(0.22, 1 + y / 220);
-  if (!bodyRot) {
-    const shGrad = ctx.createRadialGradient(ox * 0.4, 2, 2, ox * 0.4, 2, (isDown ? 52 : 34) * hRatio);
-    shGrad.addColorStop(0, 'rgba(0,0,0,' + (0.74 * hRatio).toFixed(2) + ')');
-    shGrad.addColorStop(0.55, 'rgba(0,0,0,' + (0.34 * hRatio).toFixed(2) + ')');
-    shGrad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = shGrad;
-    ctx.beginPath(); ctx.ellipse(ox * 0.4, 2, (isDown ? 52 : 34) * hRatio, 8.2 * hRatio, 0, 0, Math.PI * 2); ctx.fill();
-  }
-  if (!isDown && !bodyRot && y > -18 && !isCrouch && !isStunned) {
-    ctx.save();
-    ctx.globalAlpha = awakened ? 0.18 : 0.10;
-    ctx.translate(ox * 0.4, 4);
-    ctx.scale(1, -0.28);
-    ctx.drawImage(spObj.img, -drawW / 2 - footAnchorOffset, -drawH, drawW, drawH);
-    ctx.restore();
-  }
-
-  // 2. Transform Rig (Bottom-Center Foot Pivot!)
-  if (isDown) { ctx.rotate(-Math.PI / 2); ctx.translate(10, 0); }
-  if (bodyRot) { ctx.translate(0, -drawH * 0.48); ctx.rotate(bodyRot); ctx.translate(0, drawH * 0.48); }
-  ctx.translate(ox, oy);
-  ctx.rotate(rot);
-  ctx.scale(sx, sy);
-
-  // 3. Awakened / Boss Back Aura & Dynamic Props (NO shadowBlur!)
-  if (awakened) {
-    ctx.save();
-    const pR = 82 + Math.sin(t * 0.28) * 7;
-    const ag = ctx.createRadialGradient(0, -drawH * 0.52, 8, 0, -drawH * 0.52, pR);
-    ag.addColorStop(0, f.aura + (showBossAura && !isFull ? '66' : 'aa'));
-    ag.addColorStop(0.55, f.aura + '38');
-    ag.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = ag;
-    ctx.beginPath(); ctx.ellipse(0, -drawH * 0.50, 50 + Math.sin(t * 0.26) * 5, 76, 0, 0, Math.PI * 2); ctx.fill();
-
-    // Glowing photo silhouette rim behind the character!
-    if (spObj.auraCv) {
-      const auraS = 1.07 + Math.sin(t * 0.3) * 0.03;
-      ctx.save();
-      ctx.globalAlpha = 0.52;
-      ctx.translate(0, -drawH * 0.5);
-      ctx.scale(auraS, auraS);
-      ctx.drawImage(spObj.auraCv, -drawW / 2 - footAnchorOffset, -drawH * 0.5, drawW, drawH);
-      ctx.restore();
-    }
-
-    // Rising elemental flame tongues behind photo sprite
-    for (let fl = 0; fl < 5; fl++) {
-      const fx = -24 + fl * 12 + Math.sin(t * 0.25 + fl) * 4;
-      const fh = 28 + ((t * 3 + fl * 17) % 42);
-      ctx.fillStyle = f.aura + '48';
-      ctx.beginPath();
-      ctx.moveTo(fx - 4.5, -2);
-      ctx.quadraticCurveTo(fx + Math.sin(t * 0.3 + fl) * 6, -fh * 0.5, fx, -fh);
-      ctx.quadraticCurveTo(fx - Math.sin(t * 0.3 + fl) * 6, -fh * 0.5, fx + 4.5, -2);
-      ctx.fill();
-    }
-
-    if (f.id === 'gojo') {
-      ctx.strokeStyle = 'rgba(0, 242, 254, 0.56)'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(0, -drawH * 0.54, 48 + Math.sin(t * 0.16) * 4, 0, Math.PI * 2); ctx.stroke();
-      const bx = Math.cos(t * 0.16) * 46, by = -drawH * 0.56 + Math.sin(t * 0.16) * 18;
-      ctx.fillStyle = '#00f2fe'; ctx.beginPath(); ctx.arc(bx, by, 7.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ff3f34'; ctx.beginPath(); ctx.arc(-bx, -drawH * 1.12 - by, 7.5, 0, Math.PI * 2); ctx.fill();
-    } else if (f.id === 'sukuna') {
-      ctx.strokeStyle = '#ff3f34'; ctx.lineWidth = 2.6;
-      for (let sl = 0; sl < 6; sl++) {
-        const sa = t * 0.12 + sl * (Math.PI / 3);
-        const lx = Math.cos(sa) * 44, ly = -drawH * 0.52 + Math.sin(sa) * 32;
-        ctx.beginPath(); ctx.moveTo(lx - 9, ly - 9); ctx.lineTo(lx + 9, ly + 9); ctx.stroke();
-      }
-    } else if (f.id === 'naruto') {
-      for (let tl = -4; tl <= 4; tl++) {
-        const wv = Math.sin(t * 0.24 + tl * 0.9) * 10;
-        ctx.strokeStyle = tl % 2 === 0 ? '#ff9f43' : '#ff4757'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(-6, -42); ctx.quadraticCurveTo(-36, -68 + tl * 10, -58, -88 + tl * 13 + wv); ctx.stroke();
-      }
-    } else if (f.id === 'luffy') {
-      for (let c = 0; c < 8; c++) {
-        const ca = Math.PI * 0.8 + (c / 7) * Math.PI * 1.4;
-        const cx = Math.cos(ca) * 34, cy = -drawH * 0.62 + Math.sin(ca) * 24 + Math.sin(t * 0.22 + c) * 2.5;
-        ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.beginPath(); ctx.arc(cx, cy, 7.5, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (f.id === 'tanjiro') {
-      ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 4.2;
-      ctx.beginPath(); ctx.arc(0, -drawH * 0.54, 46, 0, Math.PI * 2); ctx.stroke();
-      for (let fl = 0; fl < 10; fl++) {
-        const fa = t * 0.10 + (fl / 10) * Math.PI * 2;
-        ctx.fillStyle = fl % 2 === 0 ? '#ffa502' : '#ff3f34';
-        ctx.beginPath(); ctx.arc(Math.cos(fa) * 48, -drawH * 0.54 + Math.sin(fa) * 48, 4.2, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (f.id === 'goku') {
-      ctx.strokeStyle = '#00f2fe'; ctx.lineWidth = 2.4;
-      for (let lt = 0; lt < 3; lt++) {
-        const lx = (Math.random() - 0.5) * 56;
-        ctx.beginPath(); ctx.moveTo(lx, -10); ctx.lineTo(lx + (Math.random() - 0.5) * 18, -52); ctx.lineTo(lx + (Math.random() - 0.5) * 18, -98); ctx.stroke();
-      }
-    } else if (f.id === 'ronaldo') {
-      ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 3.0;
-      ctx.beginPath(); ctx.ellipse(0, -drawH * 0.98, 22, 6, 0, 0, Math.PI * 2); ctx.stroke();
-      if (!bodyRot) {
-        const ba = t * 0.14;
-        draw3DFootball(ctx, Math.cos(ba) * 38, -32 + Math.sin(ba) * 10, 8.5, t * 0.35, '#f1c40f');
-      }
-    } else if (f.id === 'denji') {
-      ctx.strokeStyle = '#ff3f34'; ctx.lineWidth = 2.4;
-      for (let sp = 0; sp < 4; sp++) {
-        const lx = (Math.random() - 0.5) * 58, ly = -24 - Math.random() * 68;
-        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + (Math.random() - 0.5) * 16, ly - 10); ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
-
-  // 4. EXACT PHOTOREALISTIC 3D CHARACTER PHOTO (anchored cleanly at feet!)
-  ctx.drawImage(spObj.img, -drawW / 2 - footAnchorOffset, -drawH, drawW, drawH);
-
-  // Full-form Denji adds spinning forehead & twin arm chainsaw blades!
-  if (f.id === 'denji' && (isFull || state === 'super' || state === 'super_dash')) {
-    drawChainsawBlade(ctx, 4, -drawH + 14, 42, 9, -0.35 + Math.sin(t * 0.4) * 0.04, t);
-    drawChainsawBlade(ctx, 16, -drawH * 0.56, 40, 8.5, 0.25, t);
-    drawChainsawBlade(ctx, -16, -drawH * 0.56, 36, 7.8, Math.PI - 0.45, t);
-  }
-  // Full-form Naruto spinning Wind Rasenshuriken right in front!
-  if (f.id === 'naruto' && isFull && state !== 'punch' && state !== 'sp_punch' && state !== 'super_fire') {
-    ctx.save(); ctx.translate(28, -68); ctx.rotate(t * 0.55);
-    ctx.fillStyle = 'rgba(0, 242, 254, 0.78)';
-    for (let rb = 0; rb < 4; rb++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.ellipse(10, 0, 10, 3, 0, 0, Math.PI * 2); ctx.fill(); }
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-
-  // 5. KINETIC 3D ATTACK FX OVERLAYS (UNMISTAKABLE PUNCHES, KICKS, SWEEPS, GRABS, BLOCKS!)
-  if ((state === 'punch' || state === 'punch2' || state === 'punch3' || state === 'sp_punch') && smearStr > 0.12) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(0.95, smearStr);
-    const isUp = (state === 'punch3');
-    const isBig = (state === 'sp_punch' || state === 'punch2' || isUp || isFull);
-    if (isUp) {
-      // Rising flaming uppercut crescent + soaring spectral fist!
-      const uG = ctx.createLinearGradient(14, -40, 26, -126);
-      uG.addColorStop(0, 'rgba(255,255,255,0)'); uG.addColorStop(0.55, f.aura); uG.addColorStop(1, '#ffffff');
-      ctx.fillStyle = uG;
-      ctx.beginPath(); ctx.moveTo(6, -34); ctx.quadraticCurveTo(44, -66, 26, -126); ctx.quadraticCurveTo(18, -74, 6, -34); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = f.aura; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.roundRect(14, -130, 18, 16, 5); ctx.fill(); ctx.stroke();
-    } else {
-      const reach = (state === 'sp_punch' ? 54 : (state === 'punch2' ? 48 : 44));
-      const fy = (state === 'punch2' ? -78 : -72);
-      const smG = ctx.createLinearGradient(10, fy, reach + 10, fy);
-      smG.addColorStop(0, 'rgba(255,255,255,0)'); smG.addColorStop(0.5, f.aura + 'dd'); smG.addColorStop(1, '#ffffff');
-      ctx.fillStyle = smG;
-      ctx.beginPath();
-      ctx.moveTo(10, fy - (isBig ? 14 : 10));
-      ctx.lineTo(reach + 12, fy);
-      ctx.lineTo(10, fy + (isBig ? 14 : 10));
-      ctx.closePath(); ctx.fill();
-      // Crisp spectral 3D fist bursting straight forward!
-      ctx.fillStyle = '#ffeaa7'; ctx.strokeStyle = f.aura; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.roundRect(reach - 8, fy - 9, 20, 18, 6); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.arc(reach + 6, fy, (isBig ? 18 : 13) * smearStr, -1.1, 1.1); ctx.stroke();
-      if (f.id === 'tanjiro') {
-        // Horizontal blazing Nichirin katana slash arc!
-        ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.arc(10, fy, reach + 12, -0.7, 0.5); ctx.stroke();
-      }
-    }
-    ctx.restore();
-  } else if ((state === 'kick' || state === 'sp_kick' || state === 'sweep' || state === 'super_flip') && smearStr > 0.12) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(0.95, smearStr);
-    if (state === 'sweep') {
-      ctx.strokeStyle = f.aura; ctx.lineWidth = 12 * smearStr; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-14, -10); ctx.quadraticCurveTo(22, -4, 58, -14); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4 * smearStr;
-      ctx.beginPath(); ctx.moveTo(-6, -10); ctx.lineTo(58, -14); ctx.stroke();
-      drawSculptedBoot(ctx, 50, -14, f.id, true, f.aura);
-    } else {
-      const isHigh = (state === 'sp_kick' || state === 'super_flip');
-      const arcR = isHigh ? 58 : 52;
-      const ky = isHigh ? -72 : -54;
-      ctx.strokeStyle = f.aura; ctx.lineWidth = (isHigh ? 15 : 12) * smearStr; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(4, ky, arcR, isHigh ? -1.05 : -0.65, isHigh ? 0.52 : 0.72); ctx.stroke();
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.2 * smearStr;
-      ctx.beginPath(); ctx.arc(4, ky, arcR + 2, isHigh ? -0.9 : -0.5, isHigh ? 0.42 : 0.62); ctx.stroke();
-      drawSculptedBoot(ctx, isHigh ? 48 : 50, isHigh ? -84 : -54, f.id, true, f.aura);
-    }
-    ctx.restore();
-  } else if (state === 'grab_clinch') {
-    ctx.strokeStyle = '#2ecc71'; ctx.lineWidth = 3.2;
-    ctx.beginPath(); ctx.arc(28, -66, 18, 0, Math.PI * 2); ctx.stroke();
-  } else if (state === 'block') {
-    const sg = ctx.createLinearGradient(10, -110, 48, -24);
-    sg.addColorStop(0, 'rgba(0, 242, 254, 0.50)'); sg.addColorStop(1, 'rgba(0, 120, 255, 0.14)');
-    ctx.strokeStyle = '#00f2fe'; ctx.lineWidth = 3.8; ctx.fillStyle = sg;
-    ctx.beginPath(); ctx.arc(16, -68, 48, -1.15, 1.15); ctx.stroke(); ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(16, -68, 42, -0.85, 0.85); ctx.stroke();
-  }
-
-  // 6. Exact Photo-Silhouette Hit-Flash Mask (Zero shadowBlur!)
-  if (hitFlash && hitFlash > 0 && spObj.flashCv) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(0.75, hitFlash * 0.15);
-    ctx.drawImage(spObj.flashCv, -drawW / 2 - footAnchorOffset, -drawH, drawW, drawH);
-    ctx.restore();
-  }
-
-  ctx.restore();
-}
-
 function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDown, isStunned, vy, bodyRot, scaleMult, animP, hitFlash) {
-  if (f && f.id !== 'dolli' && CHAR_SPRITES[f.id] && CHAR_SPRITES[f.id].ready) {
-    drawPhotoFighterRig(ctx, f, CHAR_SPRITES[f.id], x, y, dir, state, t, isFull, isCrouch, isDown, isStunned, vy, bodyRot, scaleMult, animP, hitFlash);
-    return;
-  }
   ctx.save();
   ctx.translate(x, y);
   const sc = scaleMult || 1.0;
@@ -3438,134 +3188,135 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   };
 
   if (isCrouch) {
-    hipY = -34; torsoLean = 0.24;
-    bThighA = 0.86; bShinA = 1.82;
-    fThighA = 1.02; fShinA = 1.65;
-    fUpperArmA = 0.72; fForeArmA = 1.65;
-    bUpperArmA = 0.52; bForeArmA = 1.75;
+    hipY = -34; torsoLean = 0.26;
+    bThighA = 0.88; bShinA = 1.84;
+    fThighA = 1.06; fShinA = 1.66;
+    fUpperArmA = 0.78; fForeArmA = 1.66;
+    bUpperArmA = 0.56; bForeArmA = 1.78;
     frontHandPose = 'fist';
   } else if (vy < -1) {
     hipY = -56; torsoLean = 0.16;
-    bThighA = 0.45; bShinA = 1.25;
-    fThighA = 0.78; fShinA = 1.38;
-    bUpperArmA = 0.18; bForeArmA = 1.45;
-    fUpperArmA = 0.92; fForeArmA = 1.25;
+    bThighA = 0.44; bShinA = 1.28;
+    fThighA = 0.82; fShinA = 1.42;
+    bUpperArmA = 0.16; bForeArmA = 1.45;
+    fUpperArmA = 0.96; fForeArmA = 1.22;
   } else if (state === 'siuuu') {
     hipY = -68 + Math.sin(t * 0.25) * 3;
     torsoLean = -0.14;
-    bThighA = -0.45; bShinA = 0.10;
-    fThighA = 0.48; fShinA = 0.12;
-    bUpperArmA = -1.68; bForeArmA = -0.12;
-    fUpperArmA = 2.02; fForeArmA = 0.10;
+    bThighA = -0.48; bShinA = 0.08;
+    fThighA = 0.50; fShinA = 0.10;
+    bUpperArmA = -1.72; bForeArmA = -0.10;
+    fUpperArmA = 2.04; fForeArmA = 0.08;
     frontHandPose = 'open'; backHandPose = 'open'; faceExpr = 'shout';
   } else if (state === 'walk') {
     const sw = Math.sin(walkPhase);
-    hipY = -54 - Math.abs(sw) * 2.6 + hoverLift;
-    torsoLean = 0.13;
-    bThighA = sw * 0.48;
-    bShinA = Math.max(0.08, Math.sin(walkPhase - 0.9) * 0.48 + 0.24);
-    fThighA = -sw * 0.48;
-    fShinA = Math.max(0.08, -Math.sin(walkPhase - 0.9) * 0.48 + 0.24);
-    bUpperArmA = 0.36 + sw * 0.32; bForeArmA = 1.55;
-    fUpperArmA = 0.58 - sw * 0.32; fForeArmA = 1.42;
+    hipY = -54 - Math.abs(sw) * 3.0 + hoverLift;
+    torsoLean = 0.14 + sw * 0.03;
+    bThighA = sw * 0.54;
+    bShinA = Math.max(0.10, Math.sin(walkPhase - 0.9) * 0.52 + 0.28);
+    fThighA = -sw * 0.54;
+    fShinA = Math.max(0.10, -Math.sin(walkPhase - 0.9) * 0.52 + 0.28);
+    bUpperArmA = 0.36 + sw * 0.38; bForeArmA = 1.54;
+    fUpperArmA = 0.58 - sw * 0.38; fForeArmA = 1.40;
   } else if (state === 'punch') {
-    // 1st Hit: Crisp Lead Jab straight forward (+X)!
+    // 1st Hit: Snappy Lead Jab straight forward (+X)!
     applyKeyframes(
-      { hipY: -53, lungeX: -6, torsoLean: -0.06, fUpperArmA: -0.40, fForeArmA: 1.72, bUpperArmA: 0.58, bForeArmA: 1.65 },
-      { hipY: -54, lungeX: 14, torsoLean: 0.34, headTilt: -0.14, fThighA: 0.58, fShinA: 0.22, bThighA: -0.48, bShinA: 0.12, fUpperArmA: 1.91, fForeArmA: 0.04, bUpperArmA: -0.42, bForeArmA: 1.80 }
+      { hipY: -53, lungeX: -7, torsoLean: -0.08, fUpperArmA: -0.46, fForeArmA: 1.76, bUpperArmA: 0.62, bForeArmA: 1.66 },
+      { hipY: -54, lungeX: 16, torsoLean: 0.36, headTilt: -0.14, fThighA: 0.62, fShinA: 0.20, bThighA: -0.52, bShinA: 0.10, fUpperArmA: 1.93, fForeArmA: 0.02, bUpperArmA: -0.48, bForeArmA: 1.78 }
     );
     frontHandPose = 'fist'; faceExpr = 'shout';
   } else if (state === 'punch2') {
     // 2nd Hit: Heavy Back-Arm Cross Straight with full shoulder torque!
     applyKeyframes(
-      { hipY: -52, lungeX: -7, torsoLean: -0.12, bUpperArmA: -0.58, bForeArmA: 1.72, fUpperArmA: 0.85, fForeArmA: 1.35 },
-      { hipY: -54, lungeX: 16, torsoLean: 0.38, headTilt: -0.16, fThighA: 0.62, fShinA: 0.20, bThighA: -0.54, bShinA: 0.10, bUpperArmA: 1.95, bForeArmA: 0.04, fUpperArmA: -0.48, fForeArmA: 1.65 }
+      { hipY: -52, lungeX: -8, torsoLean: -0.14, bUpperArmA: -0.62, bForeArmA: 1.76, fUpperArmA: 0.90, fForeArmA: 1.32 },
+      { hipY: -54, lungeX: 18, torsoLean: 0.42, headTilt: -0.16, fThighA: 0.66, fShinA: 0.18, bThighA: -0.58, bShinA: 0.08, bUpperArmA: 1.99, bForeArmA: 0.02, fUpperArmA: -0.52, fForeArmA: 1.65 }
     );
     backHandPose = 'fist'; frontHandPose = 'fist'; faceExpr = 'shout';
   } else if (state === 'punch3') {
-    // 3rd Hit: Rising Dragon Uppercut exploding UP & FORWARD!
+    // 3rd Hit: Rising Dragon Uppercut exploding sky-high!
     applyKeyframes(
-      { hipY: -44, lungeX: 2, torsoLean: 0.28, fThighA: 0.72, fShinA: 0.95, bThighA: -0.32, bShinA: 0.65, fUpperArmA: 0.20, fForeArmA: 1.10, bUpperArmA: -0.35, bForeArmA: 1.65 },
-      { hipY: -66, lungeX: 14, torsoLean: -0.08, headTilt: -0.12, fThighA: 0.25, fShinA: 0.35, bThighA: -0.38, bShinA: 0.20, fUpperArmA: 2.30, fForeArmA: 0.36, bUpperArmA: -0.52, bForeArmA: 1.45 }
+      { hipY: -42, lungeX: 2, torsoLean: 0.30, fThighA: 0.78, fShinA: 1.02, bThighA: -0.34, bShinA: 0.72, fUpperArmA: 0.18, fForeArmA: 1.08, bUpperArmA: -0.38, bForeArmA: 1.65 },
+      { hipY: -72, lungeX: 15, torsoLean: -0.10, headTilt: -0.14, fThighA: 0.28, fShinA: 0.36, bThighA: -0.42, bShinA: 0.18, fUpperArmA: 2.34, fForeArmA: 0.34, bUpperArmA: -0.58, bForeArmA: 1.40 }
     );
     frontHandPose = 'fist'; faceExpr = 'shout';
   } else if (state === 'sp_punch') {
     // Heavy Lunging Dash Haymaker!
     applyKeyframes(
-      { hipY: -48, lungeX: -12, torsoLean: -0.16, fUpperArmA: -0.78, fForeArmA: 1.45, bUpperArmA: 0.72, bForeArmA: 1.40 },
-      { hipY: -50, lungeX: 20, torsoLean: 0.42, headTilt: -0.18, fThighA: 0.78, fShinA: 0.22, bThighA: -0.66, bShinA: 0.08, fUpperArmA: 2.00, fForeArmA: 0.02, bUpperArmA: -0.82, bForeArmA: 1.15 }
+      { hipY: -47, lungeX: -12, torsoLean: -0.18, fUpperArmA: -0.82, fForeArmA: 1.45, bUpperArmA: 0.78, bForeArmA: 1.38 },
+      { hipY: -50, lungeX: 22, torsoLean: 0.46, headTilt: -0.20, fThighA: 0.82, fShinA: 0.20, bThighA: -0.70, bShinA: 0.06, fUpperArmA: 2.04, fForeArmA: 0.02, bUpperArmA: -0.88, bForeArmA: 1.12 }
     );
     frontHandPose = 'fist'; faceExpr = 'shout';
   } else if (state === 'grab_clinch') {
     applyKeyframes(
       { lungeX: -4, fUpperArmA: 0.30, fForeArmA: 1.45, bUpperArmA: 0.22, bForeArmA: 1.50 },
-      { lungeX: 14, torsoLean: 0.30, fThighA: 0.50, fShinA: 0.28, bThighA: -0.44, bShinA: 0.16, fUpperArmA: 1.78, fForeArmA: 0.14, bUpperArmA: 1.66, bForeArmA: 0.22 }
+      { lungeX: 16, torsoLean: 0.32, fThighA: 0.54, fShinA: 0.26, bThighA: -0.46, bShinA: 0.14, fUpperArmA: 1.82, fForeArmA: 0.12, bUpperArmA: 1.70, bForeArmA: 0.20 }
     );
     frontHandPose = 'grab_clinch'; backHandPose = 'grab_clinch'; faceExpr = 'shout';
   } else if (state === 'kick') {
-    // Crisp Martial-Arts Horizontal Roundhouse Kick (+X forward!)
+    // True Martial-Arts Roundhouse Whip Kick (knee chambers high -> leg snaps straight forward!)
     applyKeyframes(
-      { hipY: -54, lungeX: -2, torsoLean: -0.12, fThighA: 1.22, fShinA: 1.72, bThighA: -0.14, bShinA: 0.14, fUpperArmA: 0.78, fForeArmA: 1.55, bUpperArmA: -0.35, bForeArmA: 1.45 },
-      { hipY: -55, lungeX: 16, torsoLean: -0.40, headTilt: 0.16, fThighA: 1.62, fShinA: 0.03, bThighA: -0.20, bShinA: 0.08, fUpperArmA: -0.62, fForeArmA: 1.20, bUpperArmA: 1.05, bForeArmA: 1.15 }
+      { hipY: -54, lungeX: -2, torsoLean: -0.12, fThighA: 1.28, fShinA: 1.78, bThighA: -0.16, bShinA: 0.12, fUpperArmA: 0.82, fForeArmA: 1.52, bUpperArmA: -0.38, bForeArmA: 1.44 },
+      { hipY: -56, lungeX: 18, torsoLean: -0.42, headTilt: 0.18, fThighA: 1.66, fShinA: 0.02, bThighA: -0.22, bShinA: 0.06, fUpperArmA: -0.68, fForeArmA: 1.18, bUpperArmA: 1.08, bForeArmA: 1.12 }
     );
     faceExpr = 'shout';
   } else if (state === 'sp_kick') {
-    // Flying High Head-Level Tornado / Side Kick!
+    // Flying High Head-Level Tornado Kick!
     applyKeyframes(
-      { hipY: -50, lungeX: -6, torsoLean: -0.05, fThighA: 1.10, fShinA: 1.85, bThighA: 0.45, bShinA: 1.25 },
-      { hipY: -72, lungeX: 20, torsoLean: -0.48, headTilt: 0.22, fThighA: 2.02, fShinA: 0.02, bThighA: -0.48, bShinA: 0.88, fUpperArmA: -0.78, fForeArmA: 0.90, bUpperArmA: 1.18, bForeArmA: 0.85 }
+      { hipY: -50, lungeX: -6, torsoLean: -0.06, fThighA: 1.14, fShinA: 1.88, bThighA: 0.48, bShinA: 1.28 },
+      { hipY: -78, lungeX: 22, torsoLean: -0.50, headTilt: 0.24, fThighA: 2.08, fShinA: 0.02, bThighA: -0.52, bShinA: 0.92, fUpperArmA: -0.82, fForeArmA: 0.88, bUpperArmA: 1.22, bForeArmA: 0.84 }
     );
     faceExpr = 'shout';
   } else if (state === 'super_flip') {
     // Inverted Overhead Bicycle Kick Kick-Pose!
-    hipY = -56; torsoLean = -0.46; headTilt = 0.20;
-    fThighA = 1.66; fShinA = 0.03;
-    bThighA = -0.58; bShinA = 0.72;
-    fUpperArmA = -0.65; fForeArmA = 1.10; bUpperArmA = 1.12; bForeArmA = 0.85;
+    hipY = -56; torsoLean = -0.48; headTilt = 0.22;
+    fThighA = 1.70; fShinA = 0.02;
+    bThighA = -0.62; bShinA = 0.78;
+    fUpperArmA = -0.70; fForeArmA = 1.10; bUpperArmA = 1.16; bForeArmA = 0.85;
     smearStr = 0.95; faceExpr = 'shout';
   } else if (state === 'sweep') {
     // Low Sliding Floor Leg Sweep (+X straight along ground!)
     applyKeyframes(
-      { hipY: -32, lungeX: -4, torsoLean: 0.22, fThighA: 0.95, fShinA: 1.65, bThighA: 0.72, bShinA: 1.88, bUpperArmA: -0.25, bForeArmA: 0.35 },
-      { hipY: -24, lungeX: 16, torsoLean: -0.42, headTilt: 0.24, fThighA: 1.44, fShinA: 0.02, bThighA: 0.58, bShinA: 2.05, bUpperArmA: -0.55, bForeArmA: 0.22, fUpperArmA: 0.65, fForeArmA: 1.45 }
+      { hipY: -32, lungeX: -4, torsoLean: 0.22, fThighA: 0.96, fShinA: 1.66, bThighA: 0.72, bShinA: 1.88, bUpperArmA: -0.25, bForeArmA: 0.35 },
+      { hipY: -22, lungeX: 18, torsoLean: -0.44, headTilt: 0.26, fThighA: 1.48, fShinA: 0.02, bThighA: 0.60, bShinA: 2.08, bUpperArmA: -0.58, bForeArmA: 0.22, fUpperArmA: 0.65, fForeArmA: 1.45 }
     );
     faceExpr = 'shout';
   } else if (state === 'block') {
     torsoLean = -0.06;
-    fUpperArmA = 0.82; fForeArmA = 1.72;
-    bUpperArmA = 0.66; bForeArmA = 1.82;
-    fThighA = 0.28; bThighA = -0.32;
+    fUpperArmA = 0.84; fForeArmA = 1.74;
+    bUpperArmA = 0.68; bForeArmA = 1.84;
+    fThighA = 0.30; bThighA = -0.34;
     frontHandPose = 'fist'; backHandPose = 'fist';
   } else if (state === 'super_dash') {
-    torsoLean = 0.44;
-    bThighA = -0.58; bShinA = 0.42;
-    fThighA = 0.66; fShinA = 0.48;
-    fUpperArmA = 1.88; fForeArmA = 0.04;
-    bUpperArmA = -0.78; bForeArmA = 0.45;
-    smearStr = 0.85; faceExpr = 'shout';
+    const dsw = Math.sin(t * 0.45) * 0.14;
+    torsoLean = 0.48;
+    bThighA = -0.62 + dsw; bShinA = 0.40;
+    fThighA = 0.70 - dsw; fShinA = 0.46;
+    fUpperArmA = 1.94; fForeArmA = 0.04;
+    bUpperArmA = -0.82; bForeArmA = 0.42;
+    smearStr = 0.88; faceExpr = 'shout';
   } else if (state === 'super_fire') {
-    torsoLean = 0.24;
-    bThighA = -0.46; bShinA = 0.16;
-    fThighA = 0.54; fShinA = 0.26;
-    fUpperArmA = 1.81; fForeArmA = 0.04;
-    bUpperArmA = 1.72; bForeArmA = 0.04;
+    torsoLean = 0.26;
+    bThighA = -0.48; bShinA = 0.14;
+    fThighA = 0.56; fShinA = 0.24;
+    fUpperArmA = 1.84; fForeArmA = 0.03;
+    bUpperArmA = 1.74; bForeArmA = 0.03;
     frontHandPose = f.id === 'gojo' ? 'gojo_sign' : 'open';
     backHandPose = 'open'; faceExpr = 'shout';
   } else if (state === 'super' || state === 'super_charge') {
     hipY = -56 + Math.sin(t * 0.22) * 2.5;
     torsoLean = 0.14;
-    bThighA = -0.38; bShinA = 0.28;
-    fThighA = 0.46; fShinA = 0.34;
-    if (f.id === 'gojo') { fUpperArmA = 0.92; fForeArmA = 1.68; bUpperArmA = -0.45; bForeArmA = 1.45; frontHandPose = 'gojo_sign'; }
-    else if (f.id === 'goku') { fUpperArmA = -0.31; fForeArmA = 0.95; bUpperArmA = -0.48; bForeArmA = 1.05; frontHandPose = 'open'; backHandPose = 'open'; }
-    else { fUpperArmA = 1.35; fForeArmA = 0.55; bUpperArmA = 1.15; bForeArmA = 0.72; frontHandPose = 'open'; backHandPose = 'open'; }
+    bThighA = -0.40; bShinA = 0.26;
+    fThighA = 0.48; fShinA = 0.32;
+    if (f.id === 'gojo') { fUpperArmA = 0.96; fForeArmA = 1.66; bUpperArmA = -0.45; bForeArmA = 1.45; frontHandPose = 'gojo_sign'; }
+    else if (f.id === 'goku') { fUpperArmA = -0.32; fForeArmA = 0.96; bUpperArmA = -0.50; bForeArmA = 1.06; frontHandPose = 'open'; backHandPose = 'open'; }
+    else { fUpperArmA = 1.38; fForeArmA = 0.54; bUpperArmA = 1.18; bForeArmA = 0.72; frontHandPose = 'open'; backHandPose = 'open'; }
     faceExpr = 'shout';
   }
 
   if (isStunned) {
-    torsoLean = -0.36; headTilt = -0.30; faceExpr = 'hurt'; lungeX = -8;
-    fUpperArmA = 0.95; fForeArmA = 0.45; bUpperArmA = 0.48; bForeArmA = 0.65;
-    fThighA = 0.24; bThighA = -0.38;
+    torsoLean = -0.38; headTilt = -0.32; faceExpr = 'hurt'; lungeX = -10;
+    fUpperArmA = 0.98; fForeArmA = 0.42; bUpperArmA = 0.46; bForeArmA = 0.62;
+    fThighA = 0.24; bThighA = -0.40;
   }
 
   // Dual-layer soft contact shadow + subtle floor reflection (shifted cleanly with lungeX!)
@@ -3728,39 +3479,49 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     beltCol = '#111111'; skin1 = '#d99a6c'; skin2 = '#a96c44'; skinDark = '#6e3f23';
     hair1 = '#161114'; hair2 = '#050406'; hairHi = '#6e2835';
   } else if (f.id === 'denji') {
-    pantBase = '#1e242b'; pantHi = '#4d5b6e'; pantSh = '#090c10'; pantFold = 'rgba(255,255,255,0.16)';
-    topBase = '#f1f5f9'; topHi = '#ffffff'; topSh = '#94a3b8'; topFold = 'rgba(71,85,105,0.22)';
-    beltCol = '#5c3a21'; skin1 = '#fad6b5'; skin2 = '#c98a5b'; skinDark = '#87512e';
-    hair1 = '#f5b041'; hair2 = '#b34700'; hairHi = '#fff3cf';
+    // 3084.png: Off-white button shirt (rolled sleeves!), dark charcoal trousers, golden-orange hair
+    pantBase = '#1c1d24'; pantHi = '#454856'; pantSh = '#08090c'; pantFold = 'rgba(255,255,255,0.16)';
+    topBase = '#e5e7eb'; topHi = '#ffffff'; topSh = '#9ca3af'; topFold = 'rgba(71,85,105,0.22)';
+    beltCol = '#111114'; skin1 = '#f7cfad'; skin2 = '#c9885b'; skinDark = '#87512e';
+    hair1 = '#f59e0b'; hair2 = '#b45309'; hairHi = '#fef3c7';
   } else if (f.id === 'ronaldo') {
-    pantBase = '#1b9aaa'; pantHi = '#8ef0ff'; pantSh = '#0a4147'; pantFold = 'rgba(255,255,255,0.26)';
-    topBase = '#f1f5f9'; topHi = '#ffffff'; topSh = '#74c6b8'; topFold = 'rgba(27,154,170,0.40)';
-    beltCol = '#1b9aaa'; skin1 = '#f0bc92'; skin2 = '#bf7e50'; skinDark = '#7c4825';
-    hair1 = '#261c1a'; hair2 = '#0a0706'; hairHi = '#6b534d';
+    // 3085.png: RED Portugal home jersey + DARK GREEN shorts + athletic bare thighs + RED socks!
+    pantBase = '#0d5c3a'; pantHi = '#198754'; pantSh = '#052c1c'; pantFold = 'rgba(255,255,255,0.18)';
+    topBase = '#c8102e'; topHi = '#ff3b57'; topSh = '#6e0415'; topFold = 'rgba(255,200,190,0.22)';
+    beltCol = '#0d5c3a'; skin1 = '#eeb68c'; skin2 = '#bd7b4d'; skinDark = '#784423';
+    hair1 = '#211917'; hair2 = '#090706'; hairHi = '#5d4a45';
   } else if (f.id === 'gojo') {
-    pantBase = '#171c28'; pantHi = isFull ? '#54a0ff' : '#4a5675'; pantSh = '#06080d'; pantFold = 'rgba(180,205,255,0.24)';
-    topBase = '#1b2232'; topHi = isFull ? '#54a0ff' : '#556589'; topSh = '#070a10'; topFold = 'rgba(180,205,255,0.28)';
-    beltCol = '#d4af37'; hair1 = '#f8fafc'; hair2 = isFull ? '#60a5fa' : '#94a3b8'; hairHi = '#ffffff';
+    // 3080.png: Dark indigo-black high-collar jacket + cargo pants + icy lavender-white hair
+    pantBase = '#141322'; pantHi = isFull ? '#5b6ef5' : '#39345c'; pantSh = '#06050d'; pantFold = 'rgba(155,150,255,0.24)';
+    topBase = '#161428'; topHi = isFull ? '#6b7cff' : '#403966'; topSh = '#07060f'; topFold = 'rgba(165,160,255,0.26)';
+    beltCol = '#111118'; hair1 = '#e8e4ff'; hair2 = isFull ? '#818cf8' : '#a59cd1'; hairHi = '#ffffff';
   } else if (f.id === 'sukuna') {
-    pantBase = isFull ? '#3b0909' : '#e2e8f0'; pantHi = isFull ? '#962222' : '#ffffff'; pantSh = isFull ? '#140202' : '#94a3b8';
-    topBase = isFull ? '#520f0f' : '#f1f5f9'; topHi = isFull ? '#b83232' : '#ffffff'; topSh = isFull ? '#1a0303' : '#94a3b8';
-    beltCol = isFull ? '#d4af37' : '#111111'; hair1 = '#ff7979'; hair2 = '#8c1e1e'; hairHi = '#ffd1ca';
+    // 3081.png: Pale lavender-grey yukata/hakama + dark navy scarf & obi + pink-red hair!
+    pantBase = isFull ? '#5a1622' : '#c9c2d6'; pantHi = isFull ? '#962235' : '#f2eff8'; pantSh = isFull ? '#24050b' : '#7a738c';
+    topBase = isFull ? '#641724' : '#d2cbd9'; topHi = isFull ? '#a82b3e' : '#f6f4fa'; topSh = isFull ? '#2b060c' : '#857d99';
+    beltCol = '#1b1633'; skin1 = '#f4c6a4'; skin2 = '#c98862'; skinDark = '#874f33';
+    hair1 = '#d96277'; hair2 = '#8c2d43'; hairHi = '#ffccd5';
   } else if (f.id === 'tanjiro') {
-    pantBase = '#3b1e22'; pantHi = '#6e3b42'; pantSh = '#180a0c';
-    topBase = isFull ? '#e84118' : '#10ac84'; topHi = isFull ? '#ffa502' : '#55efc4'; topSh = isFull ? '#631103' : '#043829';
-    beltCol = '#f8f9fa'; hair1 = isFull ? '#b33939' : '#782455'; hair2 = '#1f0418'; hairHi = isFull ? '#ff9f9f' : '#d65d86';
+    // 3086.png: Iconic green-black checkered haori over dark maroon-brown uniform!
+    pantBase = '#2f161d'; pantHi = '#5c2e3b'; pantSh = '#12070a';
+    topBase = isFull ? '#d63031' : '#0f9b6e'; topHi = isFull ? '#ff7f50' : '#34d399'; topSh = isFull ? '#5b0e0e' : '#064e3b';
+    beltCol = '#f8fafc'; skin1 = '#f7cba2'; skin2 = '#c9885b'; skinDark = '#8b512f';
+    hair1 = isFull ? '#b33939' : '#5e1a33'; hair2 = '#17040c'; hairHi = isFull ? '#ff9f9f' : '#a63e60';
   } else if (f.id === 'naruto') {
-    pantBase = isFull ? '#ff9f43' : '#ff793f'; pantHi = isFull ? '#fff200' : '#ffcb8c'; pantSh = '#962f0f';
-    topBase = isFull ? '#ff9f43' : '#ff793f'; topHi = isFull ? '#fff200' : '#ffcb8c'; topSh = '#1e272e';
-    beltCol = '#1e272e'; hair1 = isFull ? '#fff200' : '#f1c40f'; hair2 = '#d35400'; hairHi = '#ffffff';
+    // 3083.png: Bright orange pants/waist + black upper jacket/sleeves + golden-yellow hair!
+    pantBase = isFull ? '#ff9f43' : '#f97316'; pantHi = isFull ? '#fff200' : '#fdba74'; pantSh = '#9a3412';
+    topBase = isFull ? '#ff9f43' : '#f97316'; topHi = isFull ? '#fff200' : '#fdba74'; topSh = '#1e272e';
+    beltCol = '#1e2430'; hair1 = isFull ? '#fff200' : '#facc15'; hair2 = '#ca8a04'; hairHi = '#fefce8';
   } else if (f.id === 'goku') {
-    pantBase = '#ff6b22'; pantHi = isFull ? '#ffeaa7' : '#ffb066'; pantSh = '#8c2d00';
-    topBase = '#1b2a4a'; topHi = isFull ? '#74b9ff' : '#3a5794'; topSh = '#090e1c';
-    beltCol = '#0984e3'; hair1 = isFull ? '#f8fafc' : '#fff200'; hair2 = isFull ? '#60a5fa' : '#d97706'; hairHi = '#ffffff';
+    // 3082.png: Vibrant orange martial-arts gi + royal blue undershirt/belt + jet-black spiky hair (silver-blue UI in Full Form!)
+    pantBase = '#f25c05'; pantHi = isFull ? '#ffeaa7' : '#ff9933'; pantSh = '#9a2f00';
+    topBase = '#f25c05'; topHi = isFull ? '#ffeaa7' : '#ff9933'; topSh = '#9a2f00';
+    beltCol = '#0d47a1'; hair1 = isFull ? '#e2e8f0' : '#181920'; hair2 = isFull ? '#60a5fa' : '#050608'; hairHi = isFull ? '#ffffff' : '#4b5563';
   } else if (f.id === 'luffy') {
-    pantBase = isFull ? '#f8fafc' : '#2980b9'; pantHi = isFull ? '#ffffff' : '#74b9ff'; pantSh = isFull ? '#94a3b8' : '#11344d';
-    topBase = isFull ? '#f8fafc' : '#e74c3c'; topHi = isFull ? '#ffffff' : '#ff8a8a'; topSh = isFull ? '#94a3b8' : '#641e16';
-    beltCol = isFull ? '#a29bfe' : '#f1c40f'; hair1 = isFull ? '#ffffff' : '#1e272e'; hair2 = isFull ? '#cbd5e1' : '#050608'; hairHi = '#ffffff';
+    // 3087.png: Bright open red vest + blue denim shorts + white fur cuff + golden sash + black hair (white Gear 5!)
+    pantBase = isFull ? '#f8fafc' : '#1d4ed8'; pantHi = isFull ? '#ffffff' : '#60a5fa'; pantSh = isFull ? '#94a3b8' : '#172554';
+    topBase = isFull ? '#f8fafc' : '#dc2626'; topHi = isFull ? '#ffffff' : '#ff6b6b'; topSh = isFull ? '#94a3b8' : '#7f1d1d';
+    beltCol = isFull ? '#a78bfa' : '#facc15'; hair1 = isFull ? '#ffffff' : '#15171c'; hair2 = isFull ? '#cbd5e1' : '#050608'; hairHi = isFull ? '#ffffff' : '#4b5563';
   }
 
   // 1. Back Leg (Volumetric Quad + Sculpted Calf + 3D Boot)
@@ -3769,17 +3530,32 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   const bKneeY = bHipY + Math.cos(bThighA) * 25;
   const bAnkleX = bKneeX + Math.sin(bThighA - bShinA) * 25;
   const bAnkleY = bKneeY + Math.cos(bThighA - bShinA) * 25;
-  drawVolumetricLimb(ctx, bHipX, bHipY, bKneeX, bKneeY, 10.6, 8.2, pantBase, pantHi, pantSh, rimCol, 1.24, pantFold);
-  if (f.id === 'tanjiro') {
-    drawVolumetricLimb(ctx, bKneeX, bKneeY, bAnkleX, bAnkleY, 8.4, 6.6, '#eef2f6', '#ffffff', '#94a3b8', rimCol, 1.15, '#64748b');
+  const bLegAng = bThighA - bShinA;
+  const bBootRot = (state === 'kick' || state === 'sweep') ? 0 : Math.max(-0.22, Math.min(0.28, -bLegAng * 0.42));
+  if (f.id === 'ronaldo') {
+    // 3085.png: Green shorts upper half + bare muscular thigh + RED F.P.F. football sock!
+    const mx = bHipX + (bKneeX - bHipX) * 0.56, my = bHipY + (bKneeY - bHipY) * 0.56;
+    drawVolumetricLimb(ctx, bHipX, bHipY, mx, my, 11.4, 10.6, pantBase, pantHi, pantSh, rimCol, 1.18, pantFold);
+    drawVolumetricLimb(ctx, mx, my, bKneeX, bKneeY, 9.6, 8.2, skin1, '#fff0e2', skin2, rimCol, 1.24, null);
+    drawVolumetricLimb(ctx, bKneeX, bKneeY, bAnkleX, bAnkleY, 8.6, 6.2, '#c8102e', '#ff4d6d', '#700516', rimCol, 1.24, null);
   } else if (f.id === 'luffy') {
-    drawVolumetricLimb(ctx, bKneeX, bKneeY, bAnkleX, bAnkleY, 8.0, 6.0, skin1, '#fff3e6', skin2, rimCol, 1.18, null);
-  } else if (f.id === 'ronaldo') {
-    drawVolumetricLimb(ctx, bKneeX, bKneeY, bAnkleX, bAnkleY, 8.4, 6.2, '#f8fafc', '#ffffff', '#1b9aaa', rimCol, 1.22, null);
+    // 3087.png: Blue denim shorts + fluffy white fur cuff + bare sculpted calf!
+    drawVolumetricLimb(ctx, bHipX, bHipY, bKneeX, bKneeY, 11.2, 9.2, pantBase, pantHi, pantSh, rimCol, 1.18, pantFold);
+    ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.arc(bKneeX, bKneeY, 6.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    drawVolumetricLimb(ctx, bKneeX, bKneeY, bAnkleX, bAnkleY, 7.8, 5.8, skin1, '#fff3e6', skin2, rimCol, 1.22, null);
+  } else if (f.id === 'tanjiro' || f.id === 'sukuna') {
+    // 3086.png (white shin wraps) / 3081.png (black shin wraps)
+    drawVolumetricLimb(ctx, bHipX, bHipY, bKneeX, bKneeY, 11.6, 9.0, pantBase, pantHi, pantSh, rimCol, 1.30, pantFold);
+    const wB = f.id === 'tanjiro' ? '#eef2f6' : '#181826';
+    const wH = f.id === 'tanjiro' ? '#ffffff' : '#3a3a52';
+    const wS = f.id === 'tanjiro' ? '#94a3b8' : '#08080e';
+    drawVolumetricLimb(ctx, bKneeX, bKneeY, bAnkleX, bAnkleY, 8.4, 6.4, wB, wH, wS, rimCol, 1.14, '#64748b');
   } else {
+    drawVolumetricLimb(ctx, bHipX, bHipY, bKneeX, bKneeY, 10.6, 8.2, pantBase, pantHi, pantSh, rimCol, 1.24, pantFold);
     drawVolumetricLimb(ctx, bKneeX, bKneeY, bAnkleX, bAnkleY, 8.6, 6.6, pantBase, pantHi, pantSh, rimCol, 1.16, pantFold);
   }
-  drawSculptedBoot(ctx, bAnkleX, bAnkleY, f.id, false, f.aura);
+  drawSculptedBoot(ctx, bAnkleX, bAnkleY, f.id, false, f.aura, bBootRot);
 
   // 2. Sculpted 3D Torso & Shoulders
   ctx.save();
@@ -3792,12 +3568,24 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   const bElY = bShY + Math.cos(bUpperArmA) * 18;
   const bHandX = bElX + Math.sin(bUpperArmA + bForeArmA) * 17;
   const bHandY = bElY + Math.cos(bUpperArmA + bForeArmA) * 17;
-  const armBase = (f.id === 'goku' || f.id === 'ronaldo' || f.id === 'denji') ? skin1 : topBase;
-  const armHi   = (f.id === 'goku' || f.id === 'ronaldo' || f.id === 'denji') ? '#fff2e2' : topHi;
-  const armSh   = (f.id === 'goku' || f.id === 'ronaldo' || f.id === 'denji') ? skin2 : topSh;
-  drawVolumetricLimb(ctx, bShX, bShY, bElX, bElY, 8.8, 7.0, armBase, armHi, armSh, rimCol, 1.24, topFold);
-  drawVolumetricLimb(ctx, bElX, bElY, bHandX, bHandY, 7.4, 5.6, armBase, armHi, armSh, rimCol, 1.16, topFold);
-  drawSculptedHand(ctx, bHandX, bHandY, skin1, skin2, skinDark, backHandPose);
+  const upArmBase = (f.id === 'goku' || f.id === 'ronaldo') ? skin1 : (f.id === 'naruto' ? '#171a24' : topBase);
+  const upArmHi   = (f.id === 'goku' || f.id === 'ronaldo') ? '#fff2e2' : (f.id === 'naruto' ? '#434c63' : topHi);
+  const upArmSh   = (f.id === 'goku' || f.id === 'ronaldo') ? skin2 : (f.id === 'naruto' ? '#07080d' : topSh);
+  const loArmBase = (f.id === 'goku' || f.id === 'ronaldo' || f.id === 'denji' || f.id === 'luffy' || f.id === 'sukuna') ? skin1 : (f.id === 'naruto' ? '#171a24' : topBase);
+  const loArmHi   = (f.id === 'goku' || f.id === 'ronaldo' || f.id === 'denji' || f.id === 'luffy' || f.id === 'sukuna') ? '#fff2e2' : (f.id === 'naruto' ? '#434c63' : topHi);
+  const loArmSh   = (f.id === 'goku' || f.id === 'ronaldo' || f.id === 'denji' || f.id === 'luffy' || f.id === 'sukuna') ? skin2 : (f.id === 'naruto' ? '#07080d' : topSh);
+  drawVolumetricLimb(ctx, bShX, bShY, bElX, bElY, 8.8, 7.0, upArmBase, upArmHi, upArmSh, rimCol, 1.24, topFold);
+  drawVolumetricLimb(ctx, bElX, bElY, bHandX, bHandY, 7.4, 5.6, loArmBase, loArmHi, loArmSh, rimCol, 1.16, topFold);
+  if (f.id === 'goku') {
+    ctx.strokeStyle = '#0d47a1'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(bHandX - 2, bHandY - 1); ctx.lineTo(bElX + (bHandX - bElX) * 0.65, bElY + (bHandY - bElY) * 0.65); ctx.stroke();
+  } else if (f.id === 'sukuna') {
+    ctx.strokeStyle = '#111118'; ctx.lineWidth = 1.6;
+    for (let r = 0.35; r <= 0.85; r += 0.25) {
+      const rx = bElX + (bHandX - bElX) * r, ry = bElY + (bHandY - bElY) * r;
+      ctx.beginPath(); ctx.arc(rx, ry, 2.8, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+  drawSculptedHand(ctx, bHandX, bHandY, skin1, skin2, skinDark, backHandPose, f.id === 'sukuna');
   if (state === 'punch2' && smearStr > 0.12) {
     ctx.save();
     ctx.globalAlpha = Math.min(0.95, smearStr * 0.92);
@@ -3889,18 +3677,16 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
       ctx.beginPath(); ctx.arc(4, -22, 2.2, 0, Math.PI * 2); ctx.stroke();
     }
   } else if (f.id === 'ronaldo') {
-    // White & teal wave-patterned Portugal kit (2780.jpg)
-    ctx.fillStyle = '#2ab7ca';
-    ctx.beginPath();
-    ctx.moveTo(-13.5, -35); ctx.lineTo(-3, -25); ctx.lineTo(-12.5, -17);
-    ctx.moveTo(13.5, -34); ctx.lineTo(3.5, -24); ctx.lineTo(12, -13);
-    ctx.moveTo(-10, -10); ctx.lineTo(2, -18); ctx.lineTo(10, -6);
-    ctx.fill();
-    // Sculpted Portugal red-gold crest
-    ctx.fillStyle = '#c0392b'; ctx.fillRect(0.2, -32.5, 4.8, 5.8);
-    ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 1.1; ctx.strokeRect(0.2, -32.5, 4.8, 5.8);
-    // Bold burgundy #7
-    ctx.fillStyle = '#6b1d2f'; ctx.font = '900 11.5px sans-serif'; ctx.fillText('7', 0.2, -12.5);
+    // 3085.png: Red Portugal home jersey + dark green collar + gold #7 + crest + swoosh!
+    ctx.fillStyle = '#0d5c3a';
+    ctx.beginPath(); ctx.moveTo(-9, -39); ctx.lineTo(1, -31); ctx.lineTo(10, -39); ctx.closePath(); ctx.fill();
+    // Gold Portugal crest
+    ctx.fillStyle = '#0d5c3a'; ctx.fillRect(2.2, -31, 4.8, 5.8);
+    ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 1.2; ctx.strokeRect(2.2, -31, 4.8, 5.8);
+    // Gold #7 + subtle swoosh
+    ctx.fillStyle = '#f1c40f'; ctx.font = '900 12px sans-serif'; ctx.fillText('7', -6.5, -13);
+    ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-8, -28); ctx.quadraticCurveTo(-5, -26, -1.5, -29); ctx.stroke();
   } else if (f.id === 'gojo') {
     ctx.fillStyle = '#141824';
     ctx.strokeStyle = isFull ? '#00f2fe' : '#4a5675'; ctx.lineWidth = 1.25;
@@ -3908,10 +3694,14 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.fillStyle = '#f1c40f'; ctx.beginPath(); ctx.arc(5.5, -31, 2.1, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(5, -31.5, 0.8, 0, Math.PI * 2); ctx.fill();
   } else if (f.id === 'sukuna') {
-    ctx.fillStyle = '#111111';
-    ctx.beginPath(); ctx.moveTo(-11.5, -38.5); ctx.lineTo(11.5, -38.5); ctx.lineTo(4.2, -21); ctx.lineTo(-5.2, -21); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = isFull ? '#d4af37' : '#111111'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(-3.5, -24); ctx.lineTo(6.5, -3.5); ctx.stroke();
+    // 3081.png: Thick dark navy neck scarf + dark lapel trim + flowing diamond-pattern obi sash!
+    ctx.strokeStyle = '#1b1633'; ctx.lineWidth = 4.2;
+    ctx.beginPath(); ctx.moveTo(-8, -38); ctx.lineTo(5, -6); ctx.stroke();
+    ctx.fillStyle = '#1b1633'; ctx.beginPath(); ctx.roundRect(-12, -45, 24, 10, 4); ctx.fill();
+    // Long fluttering dark navy sash ribbon ends
+    const sf = Math.sin(t * 0.2) * 5;
+    ctx.beginPath(); ctx.moveTo(-2, -1); ctx.lineTo(-6 + sf, 18); ctx.lineTo(-1 + sf, 19); ctx.lineTo(2, 0); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(3, -1); ctx.lineTo(8 + sf, 15); ctx.lineTo(12 + sf, 14); ctx.lineTo(6, -1); ctx.closePath(); ctx.fill();
     if (isFull) {
       const jawOpen = 2.4 + Math.abs(Math.sin(t * 0.25)) * 2.4;
       ctx.fillStyle = '#3d0505'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2;
@@ -3922,16 +3712,22 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
       ctx.fillRect(0, -13 + jawOpen * 0.3, 2, 2);
     }
   } else if (f.id === 'tanjiro') {
-    ctx.fillStyle = '#2d1619'; ctx.fillRect(-4.5, -38.5, 9.5, 37);
-    ctx.fillStyle = '#ffeaa7';
-    ctx.beginPath(); ctx.arc(1, -28, 1.6, 0, Math.PI * 2); ctx.arc(1, -18, 1.6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#0d0d12';
-    ctx.fillRect(-12, -33, 6.2, 6.2); ctx.fillRect(5.2, -33, 6.2, 6.2);
-    ctx.fillRect(-12, -20.5, 6.2, 6.2); ctx.fillRect(5.2, -20.5, 6.2, 6.2);
+    // 3086.png: Iconic green-and-black checkered haori + dark maroon Demon Slayer inner uniform + white stand-up collar + silver buttons!
+    ctx.fillStyle = '#2f161d'; ctx.fillRect(-5.2, -38.5, 11.2, 37.5);
+    ctx.fillStyle = '#f8fafc'; ctx.fillRect(-5.2, -41.5, 11.2, 3.8); // White collar
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath(); ctx.arc(0.5, -28, 1.6, 0, Math.PI * 2); ctx.arc(0.5, -18, 1.6, 0, Math.PI * 2); ctx.arc(0.5, -9, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0b0d13';
+    for (let cy = -35; cy <= -8; cy += 10) {
+      ctx.fillRect(-13.5, cy, 5.5, 5.5); ctx.fillRect(6.5, cy, 5.5, 5.5);
+      ctx.fillRect(-8, cy + 5, 3, 5); ctx.fillRect(11.5, cy + 5, 3, 5);
+    }
   } else if (f.id === 'naruto') {
-    ctx.fillStyle = '#1e272e'; ctx.fillRect(-13, -38.5, 26, 12.5);
-    ctx.strokeStyle = isFull ? '#fff200' : '#f8f9fa'; ctx.lineWidth = 1.7;
-    ctx.beginPath(); ctx.moveTo(4, -38.5); ctx.lineTo(4, 5); ctx.stroke();
+    // 3083.png: Black upper jacket & tall collar + metallic zipper + orange lower torso!
+    ctx.fillStyle = '#171a24'; ctx.fillRect(-13.5, -39.5, 27, 16);
+    ctx.beginPath(); ctx.roundRect(-8.5, -45, 17, 7, 2.5); ctx.fill();
+    ctx.strokeStyle = isFull ? '#fff200' : '#e2e8f0'; ctx.lineWidth = 1.9;
+    ctx.beginPath(); ctx.moveTo(3, -44); ctx.lineTo(3, 5.5); ctx.stroke();
     if (isFull) {
       ctx.fillStyle = '#111111';
       for (let mg = -7.5; mg <= 7.5; mg += 7.5) { ctx.beginPath(); ctx.arc(mg, -31, 2.3, 0, Math.PI * 2); ctx.fill(); }
@@ -3947,6 +3743,21 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.beginPath(); ctx.arc(-5.5, -28, 1.7, 0, Math.PI * 2); ctx.arc(-5.5, -18, 1.7, 0, Math.PI * 2); ctx.fill();
   }
 
+  if (f.id === 'goku') {
+    // 3082.png: Dark cobalt-blue undershirt + white kanji badge '悟' + fluttering blue waist sash!
+    ctx.fillStyle = '#0d47a1';
+    ctx.beginPath(); ctx.moveTo(-10, -39.5); ctx.lineTo(10, -39.5); ctx.lineTo(2, -22); ctx.lineTo(-4, -22); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(4.8, -22, 4.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#111114'; ctx.font = '900 5.5px sans-serif'; ctx.fillText('悟', 2.0, -20);
+    const gf = Math.sin(t * 0.22) * 5;
+    ctx.fillStyle = '#0d47a1';
+    ctx.beginPath(); ctx.moveTo(-1, -1); ctx.lineTo(-5 + gf, 16); ctx.lineTo(-0.5 + gf, 16); ctx.lineTo(3, -1); ctx.closePath(); ctx.fill();
+  } else if (f.id === 'luffy') {
+    // 3087.png: Flowing golden-yellow waist sash fluttering behind!
+    const lf = Math.sin(t * 0.22) * 6;
+    ctx.fillStyle = isFull ? '#a78bfa' : '#facc15';
+    ctx.beginPath(); ctx.moveTo(-9, -2); ctx.quadraticCurveTo(-22 - lf, 8, -26 - lf, 22); ctx.lineTo(-19 - lf, 24); ctx.quadraticCurveTo(-15, 10, -4, 0); ctx.closePath(); ctx.fill();
+  }
   if (f.id !== 'gojo') {
     const bGrad = ctx.createLinearGradient(0, -4, 0, 2);
     bGrad.addColorStop(0, '#64748b'); bGrad.addColorStop(0.35, beltCol); bGrad.addColorStop(1, '#050507');
@@ -4062,10 +3873,16 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     }
   } else if (f.id === 'sukuna') {
     draw3DEye(3.2, -13.5, 7.0, 3.9, '#ff3f34');
-    ctx.fillStyle = '#111111';
-    ctx.fillRect(-4.5, -18.2, 7.5, 2.2); ctx.fillRect(1.8, -5.8, 6.2, 1.8);
+    // 3081.png: Authentic sharp black facial tattoos (forehead, nose, under-eye, cheek, chin)
+    ctx.strokeStyle = '#0e0c14'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-2.5, -18.5); ctx.quadraticCurveTo(2.5, -20.5, 7.5, -18.2); ctx.stroke(); // Forehead arc
+    ctx.fillStyle = '#0e0c14';
+    ctx.beginPath(); ctx.moveTo(1, -17.5); ctx.lineTo(3.5, -15.5); ctx.lineTo(5.8, -17.5); ctx.fill(); // Center mark
+    ctx.beginPath(); ctx.moveTo(1.5, -8.8); ctx.quadraticCurveTo(5.5, -5.0, 9.5, -7.8); ctx.stroke(); // Under-eye swoop
+    ctx.beginPath(); ctx.moveTo(-2.0, -7.0); ctx.lineTo(2.5, -1.5); ctx.stroke(); // Cheek slash
+    ctx.beginPath(); ctx.moveTo(3.2, -1.0); ctx.lineTo(5.2, 1.8); ctx.stroke(); // Chin mark
     if (isFull) {
-      ctx.fillStyle = '#ff3f34'; ctx.fillRect(4.8, -8.5, 4.8, 2.8);
+      ctx.fillStyle = '#ff3f34'; ctx.fillRect(4.6, -8.8, 5.0, 2.6);
     }
   } else if (f.id === 'tanjiro') {
     draw3DEye(3.2, -13.5, 7.0, 3.9, isFull ? '#ff4757' : '#a93226');
@@ -4080,6 +3897,11 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     const plG = ctx.createLinearGradient(1, -19.2, 9.5, -14.8);
     plG.addColorStop(0, '#ffffff'); plG.addColorStop(0.5, isFull ? '#f1c40f' : '#cbd5e1'); plG.addColorStop(1, '#475569');
     ctx.fillStyle = plG; ctx.fillRect(1, -19.2, 8.8, 4.4);
+    // 3083.png: Long fluttering black headband ribbons streaming behind!
+    const nf = Math.sin(t * 0.24) * 5;
+    ctx.strokeStyle = '#171923'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(-11, -17); ctx.quadraticCurveTo(-22, -16 + nf, -32, -12 + nf * 1.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-11, -15); ctx.quadraticCurveTo(-20, -11 - nf * 0.6, -29, -6 + nf); ctx.stroke();
   } else if (f.id === 'goku') {
     draw3DEye(3.2, -13.5, 7.0, 3.9, isFull ? '#e2e8f0' : '#00f2fe');
   } else if (f.id === 'luffy') {
@@ -4181,14 +4003,31 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   const fElY = fShY + Math.cos(fUpperArmA) * 18;
   const fHandX = fElX + Math.sin(fUpperArmA + fForeArmA) * 17;
   const fHandY = fElY + Math.cos(fUpperArmA + fForeArmA) * 17;
-  drawVolumetricLimb(ctx, fShX, fShY, fElX, fElY, 9.2, 7.4, armBase, armHi, armSh, rimCol, 1.28, topFold);
-  drawVolumetricLimb(ctx, fElX, fElY, fHandX, fHandY, 7.8, 5.8, armBase, armHi, armSh, rimCol, 1.18, topFold);
-  drawSculptedHand(ctx, fHandX, fHandY, skin1, skin2, skinDark, frontHandPose);
-
+  drawVolumetricLimb(ctx, fShX, fShY, fElX, fElY, 9.2, 7.4, upArmBase, upArmHi, upArmSh, rimCol, 1.28, topFold);
+  drawVolumetricLimb(ctx, fElX, fElY, fHandX, fHandY, 7.8, 5.8, loArmBase, loArmHi, loArmSh, rimCol, 1.18, topFold);
   if (f.id === 'ronaldo') {
-    ctx.fillStyle = '#0e5a63';
-    ctx.beginPath(); ctx.arc(fElX, fElY, 4.6, 0, Math.PI * 2); ctx.fill();
+    // 3085.png: Short red sleeve + DARK NAVY Captain's armband with crisp white 'C'!
+    const sx = fShX + (fElX - fShX) * 0.42, sy = fShY + (fElY - fShY) * 0.42;
+    ctx.fillStyle = '#c8102e'; ctx.beginPath(); ctx.arc(fShX, fShY, 5.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#112240'; ctx.beginPath(); ctx.arc(sx, sy, 4.9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = '900 5.5px sans-serif'; ctx.fillText('C', sx - 2, sy + 2);
+  } else if (f.id === 'goku') {
+    // 3082.png: Blue martial-arts sleeve edge + blue wristband!
+    ctx.fillStyle = '#0d47a1'; ctx.beginPath(); ctx.arc(fShX, fShY, 5.4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0d47a1'; ctx.lineWidth = 5.4; ctx.beginPath(); ctx.moveTo(fHandX - 2, fHandY - 1); ctx.lineTo(fElX + (fHandX - fElX) * 0.65, fElY + (fHandY - fElY) * 0.65); ctx.stroke();
+  } else if (f.id === 'naruto') {
+    // 3083.png: White & red Uzumaki spiral patch on black shoulder sleeve
+    ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(fShX + 2, fShY + 3, 3.8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(fShX + 2, fShY + 3, 2.0, 0, Math.PI * 1.7); ctx.stroke();
+  } else if (f.id === 'sukuna') {
+    // 3081.png: 3 crisp black forearm tattoo bands
+    ctx.strokeStyle = '#111118'; ctx.lineWidth = 1.8;
+    for (let r = 0.32; r <= 0.84; r += 0.26) {
+      const rx = fElX + (fHandX - fElX) * r, ry = fElY + (fHandY - fElY) * r;
+      ctx.beginPath(); ctx.arc(rx, ry, 3.1, 0, Math.PI * 2); ctx.stroke();
+    }
   }
+  drawSculptedHand(ctx, fHandX, fHandY, skin1, skin2, skinDark, frontHandPose, f.id === 'sukuna');
   if (f.id === 'naruto' && isFull && state !== 'punch' && state !== 'sp_punch' && state !== 'super_fire') {
     ctx.save();
     ctx.translate(fHandX + 6, fHandY - 5);
@@ -4278,17 +4117,46 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   const fKneeY = fHipY + Math.cos(fThighA) * 25;
   const fAnkleX = fKneeX + Math.sin(fThighA - fShinA) * 26;
   const fAnkleY = fKneeY + Math.cos(fThighA - fShinA) * 26;
-  drawVolumetricLimb(ctx, fHipX, fHipY, fKneeX, fKneeY, 11.0, 8.6, pantBase, pantHi, pantSh, rimCol, 1.26, pantFold);
-  if (f.id === 'tanjiro') {
-    drawVolumetricLimb(ctx, fKneeX, fKneeY, fAnkleX, fAnkleY, 8.6, 6.6, '#eef2f6', '#ffffff', '#94a3b8', rimCol, 1.16, '#64748b');
+  const fLegAng = fThighA - fShinA;
+  const fBootRot = (fLegAng > 0.7) ? (-(fLegAng - 1.55) * 0.78) : Math.max(-0.22, Math.min(0.28, -fLegAng * 0.42));
+  if (f.id === 'ronaldo') {
+    const mx = fHipX + (fKneeX - fHipX) * 0.56, my = fHipY + (fKneeY - fHipY) * 0.56;
+    drawVolumetricLimb(ctx, fHipX, fHipY, mx, my, 11.8, 11.0, pantBase, pantHi, pantSh, rimCol, 1.20, pantFold);
+    // Gold #7 badge peeking on green shorts!
+    ctx.fillStyle = '#f1c40f'; ctx.font = '900 7px sans-serif'; ctx.fillText('7', fHipX - 1, fHipY + 8);
+    drawVolumetricLimb(ctx, mx, my, fKneeX, fKneeY, 10.0, 8.4, skin1, '#fff0e2', skin2, rimCol, 1.26, null);
+    drawVolumetricLimb(ctx, fKneeX, fKneeY, fAnkleX, fAnkleY, 8.8, 6.4, '#c8102e', '#ff4d6d', '#700516', rimCol, 1.24, null);
+    // Gold F.P.F. band on red sock
+    ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(fKneeX - 2, fKneeY + 4); ctx.lineTo(fKneeX + 3, fKneeY + 4); ctx.stroke();
   } else if (f.id === 'luffy') {
-    drawVolumetricLimb(ctx, fKneeX, fKneeY, fAnkleX, fAnkleY, 8.2, 6.2, skin1, '#fff3e6', skin2, rimCol, 1.18, null);
-  } else if (f.id === 'ronaldo') {
-    drawVolumetricLimb(ctx, fKneeX, fKneeY, fAnkleX, fAnkleY, 8.6, 6.4, '#f8fafc', '#ffffff', '#1b9aaa', rimCol, 1.22, null);
+    drawVolumetricLimb(ctx, fHipX, fHipY, fKneeX, fKneeY, 11.5, 9.4, pantBase, pantHi, pantSh, rimCol, 1.20, pantFold);
+    ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.arc(fKneeX, fKneeY, 7.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    drawVolumetricLimb(ctx, fKneeX, fKneeY, fAnkleX, fAnkleY, 8.0, 6.0, skin1, '#fff3e6', skin2, rimCol, 1.22, null);
+  } else if (f.id === 'tanjiro' || f.id === 'sukuna') {
+    drawVolumetricLimb(ctx, fHipX, fHipY, fKneeX, fKneeY, 12.0, 9.2, pantBase, pantHi, pantSh, rimCol, 1.32, pantFold);
+    const wB = f.id === 'tanjiro' ? '#eef2f6' : '#181826';
+    const wH = f.id === 'tanjiro' ? '#ffffff' : '#3a3a52';
+    const wS = f.id === 'tanjiro' ? '#94a3b8' : '#08080e';
+    drawVolumetricLimb(ctx, fKneeX, fKneeY, fAnkleX, fAnkleY, 8.6, 6.6, wB, wH, wS, rimCol, 1.15, '#64748b');
   } else {
+    drawVolumetricLimb(ctx, fHipX, fHipY, fKneeX, fKneeY, 11.0, 8.6, pantBase, pantHi, pantSh, rimCol, 1.26, pantFold);
     drawVolumetricLimb(ctx, fKneeX, fKneeY, fAnkleX, fAnkleY, 8.8, 6.8, pantBase, pantHi, pantSh, rimCol, 1.18, pantFold);
+    if (f.id === 'gojo') {
+      // 3080.png: Black cargo pocket + hanging buckle strap on thigh!
+      ctx.fillStyle = '#0c0b16'; ctx.fillRect(fKneeX - 5, fKneeY - 12, 6, 8);
+      ctx.strokeStyle = '#1e1c30'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(fHipX + 2, fHipY + 4); ctx.lineTo(fHipX - 2 + Math.sin(t * 0.18) * 3, fHipY + 22); ctx.stroke();
+    } else if (f.id === 'naruto') {
+      // 3083.png: White bandage wrap + black kunai pouch on right thigh!
+      const mx = fHipX + (fKneeX - fHipX) * 0.52, my = fHipY + (fKneeY - fHipY) * 0.52;
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 5.5;
+      ctx.beginPath(); ctx.moveTo(mx - 5, my - 1); ctx.lineTo(mx + 5, my + 2); ctx.stroke();
+      ctx.fillStyle = '#11141c'; ctx.fillRect(mx - 7, my - 4, 5.5, 9);
+    }
   }
-  drawSculptedBoot(ctx, fAnkleX, fAnkleY, f.id, (state === 'kick' || state === 'sp_kick' || state === 'sweep' || state === 'super_flip'), f.aura);
+  drawSculptedBoot(ctx, fAnkleX, fAnkleY, f.id, (state === 'kick' || state === 'sp_kick' || state === 'sweep' || state === 'super_flip'), f.aura, fBootRot);
   if ((state === 'kick' || state === 'sp_kick' || state === 'sweep' || state === 'super_flip') && smearStr > 0.12) {
     ctx.save();
     ctx.globalAlpha = Math.min(0.95, smearStr * 0.92);
@@ -5604,7 +5472,7 @@ function executePlayer2Action(type, p2JoyX, p2JoyY) {
 
   state2 = actualMove;
   state2Start = performance.now();
-  state2Dur = (actualMove === 'sp_punch' || actualMove === 'sp_kick' || actualMove === 'sweep' || actualMove === 'punch3') ? 340 : (actualMove === 'kick' ? 300 : 260);
+  state2Dur = (actualMove === 'sp_kick' ? 400 : (actualMove === 'sweep' || actualMove === 'punch3' ? 370 : (actualMove === 'kick' || actualMove === 'sp_punch' ? 350 : (actualMove === 'punch2' ? 310 : 285))));
   trails.push({ x: x2 - 34, y: gy - (actualMove === 'sweep' ? 18 : 74), dir: -1, color: FIGHTERS[p2Idx].aura, life: 12 });
 
   const dist = Math.abs(x2 - x1);
@@ -5951,7 +5819,7 @@ function doAction(type) {
         move = p2PunchStep === 0 ? 'punch' : (p2PunchStep === 1 ? 'punch2' : 'punch3');
       }
       state2 = move; state2Start = performance.now();
-      state2Dur = (move === 'sp_punch' || move === 'sp_kick' || move === 'sweep' || move === 'punch3') ? 340 : (move === 'kick' ? 300 : 260);
+      state2Dur = (move === 'sp_kick' ? 400 : (move === 'sweep' || move === 'punch3' ? 370 : (move === 'kick' || move === 'sp_punch' ? 350 : (move === 'punch2' ? 310 : 285))));
       trails.push({ x: x2 - 34, y: groundY - (move === 'sweep' ? 18 : 74), dir: -1, color: FIGHTERS[p2Idx].aura, life: 12 });
       playClip(hitAudio, 'hit');
     } else if (type === 'grab') {
@@ -5993,7 +5861,7 @@ function doAction(type) {
 
   state1 = actualMove;
   state1Start = performance.now();
-  state1Dur = (actualMove === 'sp_punch' || actualMove === 'sp_kick' || actualMove === 'sweep' || actualMove === 'punch3') ? 340 : (actualMove === 'kick' ? 300 : 260);
+  state1Dur = (actualMove === 'sp_kick' ? 400 : (actualMove === 'sweep' || actualMove === 'punch3' ? 370 : (actualMove === 'kick' || actualMove === 'sp_punch' ? 350 : (actualMove === 'punch2' ? 310 : 285))));
   trails.push({ x: x1 + 34, y: groundY - (actualMove === 'sweep' ? 18 : 74), dir: 1, color: FIGHTERS[p1Idx].aura, life: 12 });
 
   const range = (actualMove === 'sp_kick' || actualMove === 'sweep') ? 124 : (actualMove === 'kick' ? 118 : (actualMove === 'sp_punch' ? 108 : 98));

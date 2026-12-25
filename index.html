@@ -1349,6 +1349,43 @@ function playSuperFlashVfx() {
   } catch (e) {}
 }
 
+function playDanceBeatSfx(beatIdx, fid) {
+  ensureWebAudio();
+  if (!bgmEnabled || !webAudioCtx) return;
+  try {
+    const now = webAudioCtx.currentTime;
+    // Punchy percussive kick / dhol / drum hit scaled to fighter style!
+    const osc = webAudioCtx.createOscillator();
+    const g = webAudioCtx.createGain();
+    let fStart = 180, fEnd = 48, type = 'triangle', dur = 0.14;
+    if (fid === 'dolli') { fStart = beatIdx % 2 === 0 ? 220 : 340; fEnd = 82; dur = 0.16; } // Desi dhol bounce!
+    else if (fid === 'denji') { type = 'sawtooth'; fStart = 130 + beatIdx * 24; fEnd = 42; dur = 0.18; } // Metal crunch!
+    else if (fid === 'ronaldo') { fStart = beatIdx % 2 === 0 ? 260 : 390; fEnd = 65; dur = 0.15; } // Samba stomp!
+    else if (fid === 'luffy') { type = 'sine'; fStart = 210; fEnd = 520; dur = 0.14; } // Bouncy cartoon drum!
+    else if (fid === 'gojo') { type = 'sine'; fStart = 320 + beatIdx * 90; fEnd = 120; dur = 0.12; } // Slick synth snap!
+    else if (fid === 'sukuna') { type = 'sawtooth'; fStart = 165; fEnd = 40; dur = 0.17; }
+    else { fStart = 195 + beatIdx * 55; fEnd = 58; dur = 0.14; }
+    osc.type = type;
+    osc.frequency.setValueAtTime(fStart, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(24, fEnd), now + dur);
+    g.gain.setValueAtTime(0.16, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.02);
+    osc.connect(g); g.connect(webAudioCtx.destination);
+    osc.start(now); osc.stop(now + dur + 0.03);
+
+    // Bright upbeat musical chime/hi-hat shimmer
+    const chime = webAudioCtx.createOscillator();
+    const cg = webAudioCtx.createGain();
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    chime.type = 'triangle';
+    chime.frequency.setValueAtTime(notes[beatIdx % notes.length], now + 0.02);
+    cg.gain.setValueAtTime(0.06, now + 0.02);
+    cg.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    chime.connect(cg); cg.connect(webAudioCtx.destination);
+    chime.start(now + 0.02); chime.stop(now + 0.16);
+  } catch (e) {}
+}
+
 function playSynthHit(heavy) {
   ensureWebAudio();
   if (!bgmEnabled || !webAudioCtx) return;
@@ -1438,7 +1475,7 @@ const FIGHTERS = [
   {
     id: 'gojo', name: 'GOJO', fullName: 'SATORU GOJO',
     superName: 'MURYOKUSHO: HOLLOW PURPLE',
-    grabName: 'LIMITLESS BLUE TELEKINETIC LIFT & BLAST',
+    grabName: 'LIMITLESS MOONWALK BEAT',
     superQuote: 'Daijoubu desho. Datte kimi, yowai mon!',
     taunts: ['Daijobu desho, kimi yowai mo!', 'Mere paas bhi nahi aa paoge.', 'Infinity ko chhoo nahi sakte!'],
     aura: '#00f2fe', superColor: '#9b59b6', superDurationMs: 5700
@@ -1446,7 +1483,7 @@ const FIGHTERS = [
   {
     id: 'sukuna', name: 'SUKUNA', fullName: 'RYOMEN SUKUNA',
     superName: 'FUKUMA MIZUSHI: WORLD CLEAVE',
-    grabName: 'CURSED NECK LIFT & CLEAVE SLAM',
+    grabName: 'SHRINE SHUFFLE & CLAW TANGO',
     superQuote: 'Apni aukaat mein raha karo... bewakoof kahin ke!',
     taunts: ['Apni aukaat mein raha karo!', 'Bewakoof kahin ke!', 'Main tumhe tukdon mein kaat dunga!'],
     aura: '#ff3f34', superColor: '#c0392b', superDurationMs: 6750
@@ -1454,7 +1491,7 @@ const FIGHTERS = [
   {
     id: 'tanjiro', name: 'TANJIRO', fullName: 'TANJIRO KAMADO',
     superName: 'HINOKAMI KAGURA: 13TH FORM DRAGON',
-    grabName: 'WATER WHEEL 360° SHOULDER THROW',
+    grabName: 'KAGURA SUN-DANCE WALTZ',
     superQuote: 'Summon it by force! Hinokami Kagura — Dragon Sun Halo!',
     taunts: ['Mujhe opening thread dikh gaya hai!', 'Total Concentration Breathing!', 'Main peeche nahi hatunga!'],
     aura: '#ff4757', superColor: '#e84118', superDurationMs: 6500
@@ -1462,7 +1499,7 @@ const FIGHTERS = [
   {
     id: 'goku', name: 'GOKU', fullName: 'SON GOKU',
     superName: 'INSTANT ASSAULT KAMEHAMEHA',
-    grabName: 'DRAGON THROW & METEOR TELEPORT SMASH',
+    grabName: 'SAIYAN BREAKDANCE FLARE',
     superQuote: 'You can destroy planets, but you can never destroy what I am, friend!',
     taunts: ['Chalo poori taqat se ladte hain!', 'Tum kaafi mazboot ho!', 'Super Saiyan Power!'],
     aura: '#f1c40f', superColor: '#00f2fe', superDurationMs: 4700
@@ -1470,7 +1507,7 @@ const FIGHTERS = [
   {
     id: 'naruto', name: 'NARUTO', fullName: 'NARUTO UZUMAKI',
     superName: 'BARYON CLONE & TWIN RASENSHURIKEN',
-    grabName: 'UZUMAKI SHADOW CLONE UPPERCUT LAUNCH',
+    grabName: 'SHADOW CLONE BONGO BOOGIE',
     superQuote: 'Aur ab... Almighty Push & Baryon Rasenshuriken!',
     taunts: ['Main apna vaada kabhi nahi todta!', 'Yeh hai mera ninja tareeka!', 'Dattebayo!'],
     aura: '#ff9f43', superColor: '#ff6b22', superDurationMs: 5700
@@ -1478,7 +1515,7 @@ const FIGHTERS = [
   {
     id: 'luffy', name: 'LUFFY', fullName: 'MONKEY D. LUFFY',
     superName: 'GEAR 5: DAWN GATLING & RED ROC',
-    grabName: 'GOMU GOMU NO GIANT WHIP SLAM',
+    grabName: 'NIKA DRUMS OF LIBERATION BOOGIE',
     superQuote: 'Main yahan tumhe azaad karne aaya hoon, tumhe meri toli ka hissa banna hoga!',
     taunts: ['Main hi banunga Pirates ka Raja!', 'Dekho mera Gear Five!', 'Shishishi!'],
     aura: '#ffffff', superColor: '#ffeaa7', superDurationMs: 6460
@@ -1486,7 +1523,7 @@ const FIGHTERS = [
   {
     id: 'ronaldo', name: 'RONALDO', isBoss: true, fullName: 'CRISTIANO RONALDO [CR7 BOSS]',
     superName: 'CR7 BICYCLE KICK & GOAL BLAST',
-    grabName: 'CR7 BICYCLE OVERHEAD SLAM',
+    grabName: 'CR7 SAMBA JUGGLE & SIUUU SLAM',
     superQuote: 'Tui-o shoman, ami-o shoman! 24 tarikher pore asho khelbo... Khela hobe!',
     taunts: ['SIUUU! Unstoppable!', 'Khela hobe!', 'Watch the CR7 masterclass!'],
     aura: '#f1c40f', superColor: '#00f2fe', superDurationMs: 7700
@@ -1494,7 +1531,7 @@ const FIGHTERS = [
   {
     id: 'denji', name: 'DENJI', fullName: 'DENJI [CHAINSAW MAN]',
     superName: 'RIPPER RUSH & X-SAW GUILLOTINE',
-    grabName: 'CHAINSAW HOOK & RIPPER SLAM',
+    grabName: 'CHAINSAW HEADBANG MOSH',
     superQuote: 'Mera naam Denji hai, agar mera andaza sahi hai toh main 16 saal ka hoon! Mere shauk hain khana aur dabake sona!',
     taunts: ['VROOOOM! Chainsaw time!', 'Main kisi se nahi darta!', 'Blood & Chainsaws!'],
     aura: '#ff4757', superColor: '#ff3f34', superDurationMs: 7100
@@ -1502,7 +1539,7 @@ const FIGHTERS = [
   {
     id: 'dolli', name: 'DOLLI', fullName: 'DOLLI [CHAI KING]',
     superName: 'DESI TAPRI: CHAI TSUNAMI',
-    grabName: 'BOILING CHAI SPLASH SLAM',
+    grabName: 'TAPRI BHANGRA & CHAI SPIN',
     superQuote: 'Dolli ki special garam masala chai — ek ghoont mein kaam tamaam!',
     taunts: ['Ek cup special chai piyoge?', 'Dolli ka style hai boss!', 'Garam garam masala chai!'],
     aura: '#ff9f43', superColor: '#2ecc71', superDurationMs: 6500
@@ -2647,27 +2684,79 @@ function drawImpactStar(ctx, ix, iy, radius, color, angle) {
   ctx.restore();
 }
 
+function drawDanceNote(ctx, nx, ny, col, scale, sym) {
+  ctx.save();
+  ctx.translate(nx, ny);
+  ctx.scale(scale || 1, scale || 1);
+  ctx.fillStyle = col;
+  ctx.font = '900 18px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(sym || '♪', 0, 0);
+  ctx.restore();
+}
+
+function drawDanceSpotlight(ctx, midX, groundY, w, c1, c2, frame, isDisco) {
+  ctx.save();
+  // Overhead beam spotlight cone
+  const sway = Math.sin(frame * 0.18) * 28;
+  const cone = ctx.createLinearGradient(midX + sway, 0, midX, groundY);
+  cone.addColorStop(0, c1 + '44');
+  cone.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = cone;
+  ctx.beginPath();
+  ctx.moveTo(midX - 38 + sway, 0);
+  ctx.lineTo(midX + 38 + sway, 0);
+  ctx.lineTo(midX + 145, groundY);
+  ctx.lineTo(midX - 145, groundY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pulsing dance floor beat ring
+  const pulse = 1 + Math.abs(Math.sin(frame * 0.28)) * 0.24;
+  ctx.strokeStyle = c1;
+  ctx.lineWidth = 3.2;
+  ctx.beginPath(); ctx.ellipse(midX, groundY + 4, 88 * pulse, 15 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = c2;
+  ctx.lineWidth = 2.0;
+  ctx.beginPath(); ctx.ellipse(midX, groundY + 4, 62 * pulse, 10 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+
+  if (isDisco) {
+    // Rotating tricolor disco floor segments (Dolli Bhangra!)
+    const cols = ['#ff9f43', '#ffffff', '#2ecc71'];
+    for (let i = 0; i < 6; i++) {
+      const a0 = frame * 0.08 + i * (Math.PI / 3);
+      ctx.fillStyle = cols[i % 3] + '44';
+      ctx.beginPath();
+      ctx.moveTo(midX, groundY + 4);
+      ctx.ellipse(midX, groundY + 4, 106, 18, 0, a0, a0 + Math.PI / 3.4);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 function drawVolumetricLimb(ctx, x1, y1, x2, y2, w1, w2, baseCol, hiCol, shadowCol, rimCol, bulge, foldCol) {
   const ang = Math.atan2(y2 - y1, x2 - x1);
   const len = Math.hypot(x2 - x1, y2 - y1);
-  const b = bulge || 1.18;
+  const b = bulge || 1.20;
   const maxW = Math.max(w1, w2) * b;
   ctx.save();
   ctx.translate(x1, y1);
   ctx.rotate(ang);
 
-  // Cylindrical 4-stop studio lighting: crisp key highlight -> midtone -> deep terminator shadow -> bounce rim
-  const grad = ctx.createLinearGradient(0, -maxW * 0.56, 0, maxW * 0.56);
-  grad.addColorStop(0.0, hiCol);
-  grad.addColorStop(0.28, baseCol);
+  // 5-stop studio PBR cylindrical gradient: crisp rim glint -> key highlight -> midtone -> deep terminator -> bounce rim
+  const grad = ctx.createLinearGradient(0, -maxW * 0.58, 0, maxW * 0.58);
+  grad.addColorStop(0.00, '#ffffff');
+  grad.addColorStop(0.10, hiCol);
+  grad.addColorStop(0.34, baseCol);
   grad.addColorStop(0.76, shadowCol);
-  grad.addColorStop(1.0, rimCol || baseCol);
+  grad.addColorStop(1.00, rimCol || baseCol);
 
   ctx.fillStyle = grad;
-  ctx.strokeStyle = 'rgba(6, 5, 10, 0.88)';
+  ctx.strokeStyle = 'rgba(8, 6, 14, 0.86)';
   ctx.lineWidth = 1.15;
 
-  // Sculpted muscular contour (wider bicep/quad belly, slim joint taper)
   const r1 = w1 * 0.52;
   const r2 = w2 * 0.50;
   const mid = len * 0.42;
@@ -2684,33 +2773,38 @@ function drawVolumetricLimb(ctx, x1, y1, x2, y2, w1, w2, baseCol, hiCol, shadowC
   ctx.fill();
   ctx.stroke();
 
-  // Top cylindrical specular sheen strip
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-  ctx.lineWidth = Math.max(1.0, maxW * 0.12);
+  // Sharp top cylindrical specular highlight ridge
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+  ctx.lineWidth = Math.max(1.1, maxW * 0.13);
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(len * 0.16, -r1 * 0.42);
-  ctx.quadraticCurveTo(mid, bellyTop * 0.52, len * 0.82, -r2 * 0.40);
+  ctx.moveTo(len * 0.14, -r1 * 0.42);
+  ctx.quadraticCurveTo(mid, bellyTop * 0.50, len * 0.84, -r2 * 0.40);
   ctx.stroke();
 
-  // Subtle fabric/muscle definition crease
-  if (foldCol && len > 11) {
-    ctx.strokeStyle = foldCol;
+  // Secondary lower core-shadow / muscle crease contour
+  if (len > 11) {
+    ctx.strokeStyle = foldCol || 'rgba(0, 0, 0, 0.20)';
     ctx.lineWidth = 1.05;
     ctx.beginPath();
-    ctx.moveTo(len * 0.24, r1 * 0.18);
-    ctx.quadraticCurveTo(mid, bellyBot * 0.28, len * 0.78, r2 * 0.14);
+    ctx.moveTo(len * 0.22, r1 * 0.20);
+    ctx.quadraticCurveTo(mid, bellyBot * 0.30, len * 0.80, r2 * 0.16);
     ctx.stroke();
   }
 
-  // Spherical 3D joint cap shading at elbow/knee
-  const cap = ctx.createRadialGradient(len * 0.95, -r2 * 0.25, 0.5, len, 0, r2 * 1.05);
-  cap.addColorStop(0, hiCol);
-  cap.addColorStop(0.55, baseCol);
-  cap.addColorStop(1, shadowCol);
+  // Spherical 3D joint cap shading + tiny specular glint at elbow/knee
+  const cap = ctx.createRadialGradient(len * 0.94, -r2 * 0.28, 0.5, len, 0, r2 * 1.06);
+  cap.addColorStop(0.0, hiCol);
+  cap.addColorStop(0.52, baseCol);
+  cap.addColorStop(1.0, shadowCol);
   ctx.fillStyle = cap;
   ctx.beginPath();
-  ctx.arc(len, 0, r2 * 0.88, 0, Math.PI * 2);
+  ctx.arc(len, 0, r2 * 0.89, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.beginPath();
+  ctx.arc(len * 0.95, -r2 * 0.32, Math.max(0.9, r2 * 0.24), 0, Math.PI * 2);
   ctx.fill();
 
   ctx.restore();
@@ -3313,6 +3407,103 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     faceExpr = 'shout';
   }
 
+  if (state === 'dance_moon') {
+    // Gojo slick moonwalk & shoulder shimmy + finger snap!
+    const dm = Math.sin(t * 0.38);
+    hipY = -52 - Math.abs(dm) * 4;
+    torsoLean = -0.14 + dm * 0.16;
+    headTilt = dm * 0.18;
+    bThighA = -0.35 + dm * 0.35; bShinA = Math.max(0.08, 0.38 + dm * 0.25);
+    fThighA = 0.35 - dm * 0.35; fShinA = Math.max(0.08, 0.38 - dm * 0.25);
+    fUpperArmA = 1.15 + dm * 0.45; fForeArmA = 1.25 - dm * 0.4;
+    bUpperArmA = 0.45 - dm * 0.55; bForeArmA = 1.45 + dm * 0.35;
+    frontHandPose = 'gojo_sign'; faceExpr = 'focus';
+  } else if (state === 'dance_tango') {
+    // Sukuna menacing shuffle tango & claw slash wave!
+    const dtg = Math.sin(t * 0.42);
+    hipY = -50 - Math.abs(dtg) * 3;
+    torsoLean = 0.22 + dtg * 0.18;
+    headTilt = -0.18 + dtg * 0.22;
+    bThighA = -0.3 + dtg * 0.45; bShinA = 0.32;
+    fThighA = 0.4 - dtg * 0.45; fShinA = 0.26;
+    fUpperArmA = 1.55 + dtg * 0.55; fForeArmA = 0.45;
+    bUpperArmA = 0.85 - dtg * 0.65; bForeArmA = 0.95;
+    frontHandPose = 'open'; backHandPose = 'open'; faceExpr = 'shout';
+  } else if (state === 'dance_waltz') {
+    // Tanjiro Kagura ceremonial sword-dance spin dip!
+    const dw = Math.sin(t * 0.36);
+    hipY = -48 - Math.abs(dw) * 8;
+    torsoLean = dw * 0.28;
+    headTilt = -dw * 0.16;
+    bThighA = -0.38 + dw * 0.42; bShinA = 0.45;
+    fThighA = 0.48 - dw * 0.38; fShinA = 0.38;
+    fUpperArmA = 1.68 + dw * 0.62; fForeArmA = 0.25;
+    bUpperArmA = -0.45 + dw * 0.85; bForeArmA = 1.25;
+    faceExpr = 'shout';
+  } else if (state === 'dance_break') {
+    // Goku inverted breakdance flare kick pose!
+    const dbk = Math.sin(t * 0.50);
+    hipY = -56; torsoLean = -0.25;
+    bThighA = -0.75 + dbk * 0.55; bShinA = 0.22;
+    fThighA = 1.58 - dbk * 0.55; fShinA = 0.15;
+    fUpperArmA = -0.65; fForeArmA = 0.45;
+    bUpperArmA = 2.05; bForeArmA = 0.35;
+    faceExpr = 'shout';
+  } else if (state === 'dance_bongo') {
+    // Naruto bouncy hip-hop clone groove!
+    const dnb = Math.sin(t * 0.46);
+    hipY = -50 - Math.abs(dnb) * 9;
+    torsoLean = 0.16 + dnb * 0.14;
+    bThighA = -0.42 + dnb * 0.32; bShinA = 0.48;
+    fThighA = 0.52 - dnb * 0.32; fShinA = 0.42;
+    fUpperArmA = 1.35 + dnb * 0.62; fForeArmA = 0.72;
+    bUpperArmA = 0.55 - dnb * 0.62; bForeArmA = 1.35;
+    frontHandPose = 'fist'; faceExpr = 'shout';
+  } else if (state === 'dance_nika') {
+    // Luffy Gear 5 goofy high-knee Nika drum dance!
+    const dlf = Math.sin(t * 0.48);
+    hipY = -58 - Math.abs(dlf) * 14;
+    torsoLean = -0.18 + dlf * 0.24;
+    headTilt = dlf * 0.26;
+    bThighA = -0.35 + dlf * 0.78; bShinA = Math.max(0.1, 0.8 + dlf * 0.7);
+    fThighA = 0.55 - dlf * 0.78; fShinA = Math.max(0.1, 0.8 - dlf * 0.7);
+    fUpperArmA = 2.15 + dlf * 0.55; fForeArmA = 0.25 - dlf * 0.3;
+    bUpperArmA = -1.25 - dlf * 0.55; bForeArmA = 0.55;
+    frontHandPose = 'open'; backHandPose = 'open'; faceExpr = 'shout';
+  } else if (state === 'dance_samba') {
+    // Ronaldo CR7 stepover samba juggle!
+    const drs = Math.sin(t * 0.46);
+    hipY = -52 - Math.abs(drs) * 6;
+    torsoLean = -0.10 + drs * 0.14;
+    bThighA = -0.32 + drs * 0.48; bShinA = Math.max(0.1, 0.3 + Math.abs(drs) * 0.5);
+    fThighA = 0.95 - drs * 0.48; fShinA = Math.max(0.1, 0.65 - drs * 0.4);
+    fUpperArmA = 1.25 - drs * 0.4; fForeArmA = 0.95;
+    bUpperArmA = -0.55 + drs * 0.5; bForeArmA = 1.35;
+    faceExpr = 'shout';
+  } else if (state === 'dance_mosh') {
+    // Denji furious chainsaw headbang mosh!
+    const dmj = Math.sin(t * 0.62);
+    hipY = -48 - Math.abs(dmj) * 5;
+    torsoLean = 0.22 + dmj * 0.32;
+    headTilt = dmj * 0.38;
+    bThighA = -0.45; bShinA = 0.42;
+    fThighA = 0.56; fShinA = 0.38;
+    fUpperArmA = 1.48 + dmj * 0.42; fForeArmA = 0.38;
+    bUpperArmA = 0.95 - dmj * 0.52; bForeArmA = 0.65;
+    faceExpr = 'shout';
+  } else if (state === 'dance_bhangra') {
+    // Dolli high-energy Desi Bhangra shoulder bounce & raised hands!
+    const dbh = Math.sin(t * 0.48);
+    hipY = -50 - Math.abs(dbh) * 11;
+    torsoLean = dbh * 0.16;
+    headTilt = -dbh * 0.20;
+    bThighA = -0.38 + dbh * 0.42; bShinA = 0.52;
+    fThighA = 0.52 - dbh * 0.42; fShinA = 0.48;
+    fUpperArmA = 2.28 + dbh * 0.28; fForeArmA = 0.42 + dbh * 0.35;
+    bUpperArmA = -2.18 - dbh * 0.28; bForeArmA = -0.42 - dbh * 0.35;
+    frontHandPose = 'open'; backHandPose = 'open'; faceExpr = 'shout';
+  }
+
   if (isStunned) {
     torsoLean = -0.38; headTilt = -0.32; faceExpr = 'hurt'; lungeX = -10;
     fUpperArmA = 0.98; fForeArmA = 0.42; bUpperArmA = 0.46; bForeArmA = 0.62;
@@ -3641,6 +3832,12 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
   ctx.beginPath();
   ctx.moveTo(-8, -24); ctx.quadraticCurveTo(0, -21, 9, -24);
   ctx.stroke();
+  // Crisp key-light specular shoulder/chest rim edge
+  ctx.strokeStyle = awakened ? (f.aura + 'aa') : 'rgba(255, 255, 255, 0.24)';
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.moveTo(-12.5, -36); ctx.quadraticCurveTo(0, -40, 12.5, -36);
+  ctx.stroke();
 
   // Character-Specific 3D Costume Details
   if (f.id === 'dolli') {
@@ -3810,6 +4007,12 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.beginPath(); ctx.arc(9.8, -8.6, 0.9, 0, Math.PI * 2); ctx.fill();
   }
 
+  // Ambient aura bounce light under jawline/cheek when awakened
+  if (awakened) {
+    ctx.fillStyle = f.aura + '44';
+    ctx.beginPath(); ctx.ellipse(2, -1.5, 9.5, 3.2, -0.1, 0, Math.PI * 2); ctx.fill();
+  }
+
   // Helper for glossy anime-3D eye
   const draw3DEye = (ex, ey, ew, eh, irisCol) => {
     ctx.fillStyle = '#ffffff';
@@ -3820,9 +4023,12 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     ctx.beginPath(); ctx.arc(ex + ew * 0.65, ey + eh * 0.55, eh * 0.22, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(ex + ew * 0.54, ey + eh * 0.34, 0.85, 0, Math.PI * 2); ctx.fill();
-    // Dark upper lash shadow
-    ctx.strokeStyle = '#0c0c12'; ctx.lineWidth = 1.4;
+    // Dark upper lash shadow + dynamic battle eyebrow expression
+    ctx.strokeStyle = '#0c0c12'; ctx.lineWidth = 1.45;
     ctx.beginPath(); ctx.moveTo(ex - 0.6, ey + 0.3); ctx.lineTo(ex + ew + 0.6, ey + 0.1); ctx.stroke();
+    ctx.strokeStyle = '#141016'; ctx.lineWidth = 1.3;
+    const browSlope = (faceExpr === 'shout') ? 1.8 : (faceExpr === 'hurt' ? -1.4 : 0.7);
+    ctx.beginPath(); ctx.moveTo(ex - 0.4, ey - 2.3 - browSlope * 0.4); ctx.lineTo(ex + ew + 0.4, ey - 1.6 + browSlope * 0.6); ctx.stroke();
   };
 
   if (f.id === 'dolli') {
@@ -3932,7 +4138,15 @@ function drawAnimeCharacter(ctx, f, x, y, dir, state, t, isFull, isCrouch, isDow
     }
   }
 
-  // Multi-Layered Volumetric 3D Hair
+  // Multi-Layered Volumetric 3D Hair (back shadow spikes for true 3D depth!)
+  if (!(f.id === 'denji' && (isFull || state === 'super' || state === 'super_dash')) && f.id !== 'ronaldo') {
+    ctx.fillStyle = hair2;
+    ctx.beginPath();
+    ctx.moveTo(-13.5, -14); ctx.lineTo(-22, -26); ctx.lineTo(-10, -24);
+    ctx.lineTo(-16, -37); ctx.lineTo(-3, -29); ctx.lineTo(6, -38);
+    ctx.lineTo(14, -27); ctx.lineTo(12, -15);
+    ctx.closePath(); ctx.fill();
+  }
   const hairGrad = ctx.createLinearGradient(0, -45, 0, -8);
   hairGrad.addColorStop(0.0, hairHi);
   hairGrad.addColorStop(0.40, hair1);
@@ -4528,7 +4742,7 @@ function cancelGrabClash() {
 function startCharacterGrab(ownerNum) {
   if (activeSuper) return;
   if (activeGrab) {
-    if (activeGrab.owner !== ownerNum && activeGrab.frame <= 18) cancelGrabClash();
+    if (activeGrab.owner !== ownerNum && activeGrab.frame <= 22) cancelGrabClash();
     return;
   }
   const now = performance.now();
@@ -4542,81 +4756,279 @@ function startCharacterGrab(ownerNum) {
   const isP1 = ownerNum === 1;
   const attacker = isP1 ? FIGHTERS[p1Idx] : FIGHTERS[p2Idx];
   const groundY = (elCanvas ? elCanvas.height : window.innerHeight) - 56;
-  if (isP1) { x1 = Math.min(x2 - 38, x1 + 28); state1 = 'grab_clinch'; stun2 = 60; }
-  else { x2 = Math.max(x1 + 38, x2 - 28); state2 = 'grab_clinch'; state2Start = Date.now(); stun1 = 60; }
-  playClip(hitAudio, 'hit');
-  showTopMessage(attacker.name + ' · ' + attacker.grabName, 'Gale milo!', 1800, '#2ecc71');
-  addPopup(isP1 ? x2 : x1, groundY - 95, 'GRABBED!', '#2ecc71');
-  activeGrab = { owner: ownerNum, fighterId: attacker.id, frame: 0, maxFrames: 52 };
+  const dir = isP1 ? 1 : -1;
+  if (isP1) { x1 = Math.min(x2 - 42, x1 + 26); state1 = 'grab_clinch'; stun2 = 105; }
+  else { x2 = Math.max(x1 + 42, x2 - 26); state2 = 'grab_clinch'; state2Start = performance.now(); state2Dur = 400; stun1 = 105; }
+
+  playDanceBeatSfx(0, attacker.id);
+  showTopMessage(attacker.name + ' · ' + attacker.grabName, 'Nacho & Maro!', 2000, '#2ecc71');
+  addPopup(isP1 ? x2 : x1, groundY - 102, 'GRABBED! ♪', '#2ecc71');
+
+  const ax = isP1 ? x1 : x2, tx = isP1 ? x2 : x1;
+  activeGrab = {
+    owner: ownerNum,
+    fighterId: attacker.id,
+    frame: 0,
+    maxFrames: 96,
+    baseAX: ax,
+    baseTX: tx,
+    dir: dir,
+    casterDraw: { x: ax, y: groundY, dir: dir, state: 'grab_clinch', rot: 0, scale: 1.0, animP: 0.45 },
+    targetDraw: { x: tx, y: groundY, dir: -dir, state: 'idle', rot: 0, isStun: true, hitFlash: 0 },
+    clones: []
+  };
 }
 
 function updateAndDrawCharacterGrab(ctx, w, groundY) {
   if (!activeGrab) return;
   const g = activeGrab;
   g.frame++;
+  const f = g.frame;
   const isP1 = g.owner === 1;
   const attacker = isP1 ? FIGHTERS[p1Idx] : FIGHTERS[p2Idx];
-  const dir = isP1 ? 1 : -1;
+  const d = g.dir;
+  const midX = (g.baseAX + g.baseTX) * 0.5;
+  const cD = g.casterDraw, tD = g.targetDraw;
+  g.clones.length = 0;
 
-  if (g.frame <= 16) {
-    const lift = -(g.frame / 16) * 58;
-    if (isP1) { x2 = x1 + 36; y2 = lift; } else { x1 = x2 - 36; y1 = lift; }
-  } else if (g.frame <= 34) {
-    const midProg = (g.frame - 16) / 18;
-    if (g.fighterId === 'tanjiro' || g.fighterId === 'luffy' || g.fighterId === 'goku') {
-      const arcX = Math.cos(midProg * Math.PI) * 38 * dir;
-      const arcY = -58 - Math.sin(midProg * Math.PI) * 35;
-      if (isP1) { x2 = x1 + arcX; y2 = arcY; } else { x1 = x2 + arcX; y1 = arcY; }
+  if (tD.hitFlash > 0) tD.hitFlash--;
+
+  // Subtle camera spotlight zoom during dance grab!
+  if (f < 82) {
+    cameraZoom += (1.12 - cameraZoom) * 0.14;
+    cameraFocusX = midX;
+    cameraFocusY = groundY - 58;
+  } else {
+    cameraZoom += (1.0 - cameraZoom) * 0.16;
+  }
+
+  // Hit-beat scheduler (3 snappy dance beats at frames 22, 42, 62 + big throw finisher at frame 78!)
+  const applyDanceBeat = (beatIdx, label, col, dmgVal) => {
+    playDanceBeatSfx(beatIdx, g.fighterId);
+    shakeFrames = 5 + beatIdx;
+    tD.hitFlash = 6;
+    const hitX = tD.x, hitY = tD.y - 54;
+    spawnSparks(hitX, hitY, col);
+    shockwaves.push({ x: hitX, y: hitY, r: 9, color: col, life: 15 });
+    const actualDmg = isBossBattle ? (isP1 ? Math.max(1, dmgVal - 1) : dmgVal + 1) : dmgVal;
+    if (isP1) { hp2 = Math.max(0, hp2 - actualDmg); hitFlash2 = 5; }
+    else { hp1 = Math.max(0, hp1 - actualDmg); hitFlash1 = 5; }
+    addPopup(hitX, hitY - 48, label + ' -' + actualDmg, col);
+    updateHUD();
+  };
+
+  // Defaults
+  cD.x = g.baseAX; cD.y = groundY; cD.dir = d; cD.rot = 0; cD.scale = 1.0; cD.animP = 0.45;
+  tD.x = g.baseTX; tD.y = groundY - 26; tD.dir = -d; tD.state = 'idle'; tD.rot = 0; tD.isStun = true;
+
+  const danceP = Math.max(0, Math.min(1, (f - 10) / 66));
+
+  // ==================== 9 UNIQUE CHARACTER DANCE-GRAB CHOREOGRAPHIES ====================
+  if (g.fighterId === 'gojo') {
+    drawDanceSpotlight(ctx, midX, groundY, w, '#00f2fe', '#e056fd', f, false);
+    if (f < 76) {
+      cD.state = 'dance_moon';
+      cD.x = g.baseAX - d * Math.sin(danceP * Math.PI * 3) * 28;
+      cD.y = groundY - Math.abs(Math.sin(f * 0.2)) * 8;
+      tD.y = groundY - 52 - Math.sin(f * 0.28) * 16;
+      tD.rot = Math.sin(f * 0.25) * 0.25;
+      // Orbiting Blue & Red bounce orbs + musical notes
+      const ox = Math.cos(f * 0.25) * 42, oy = Math.sin(f * 0.25) * 14;
+      ctx.fillStyle = '#00f2fe'; ctx.beginPath(); ctx.arc(tD.x + ox, tD.y - 48 + oy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff3f34'; ctx.beginPath(); ctx.arc(tD.x - ox, tD.y - 48 - oy, 8, 0, Math.PI * 2); ctx.fill();
+      drawDanceNote(ctx, cD.x - d * 24, cD.y - 98 - (f % 18), '#00f2fe', 1.0, f % 2 === 0 ? '♪' : '♫');
     } else {
-      if (isP1) { x2 = x1 + 38; y2 = -58; } else { x1 = x2 - 38; y1 = -58; }
+      cD.state = 'sp_punch'; cD.animP = (f - 76) / 20;
     }
-    if (g.frame === 22) {
-      playClip(hitAudio, 'hit'); shakeFrames = 6;
-      spawnSparks(isP1 ? x2 : x1, groundY - 75, attacker.aura);
-      if (isP1) {
-        state1 = g.fighterId === 'sukuna' ? 'sp_punch' : 'punch'; state1Start = performance.now(); state1Dur = 280;
-        const d1 = isBossBattle ? 3 : 4; hp2 = Math.max(0, hp2 - d1); hitFlash2 = 5;
-        addPopup(x2, groundY - 115, g.fighterId === 'sukuna' ? 'CLEAVE! -' + d1 : 'SMASH! -' + d1, '#ffeaa7');
-      } else {
-        state2 = g.fighterId === 'sukuna' ? 'sp_punch' : 'punch'; state2Start = performance.now(); state2Dur = 280;
-        const d2 = isBossBattle ? 7 : 4; hp1 = Math.max(0, hp1 - d2); hitFlash1 = 5;
-        addPopup(x1, groundY - 115, isBossBattle ? 'BOSS CLEAVE! -' + d2 : 'SMASH! -' + d2, '#ff4757');
+    if (f === 22) applyDanceBeat(1, 'BLUE! ♪', '#00f2fe', 2);
+    if (f === 42) applyDanceBeat(2, 'RED! ♫', '#ff3f34', 2);
+    if (f === 62) applyDanceBeat(3, 'SNAP! ♪', '#e056fd', 2);
+  } else if (g.fighterId === 'sukuna') {
+    drawDanceSpotlight(ctx, midX, groundY, w, '#ff3f34', '#1a0505', f, false);
+    if (f < 76) {
+      cD.state = 'dance_tango';
+      cD.x = midX - d * (24 + Math.cos(danceP * Math.PI * 4) * 24);
+      tD.x = midX + d * (24 + Math.cos(danceP * Math.PI * 4) * 24);
+      tD.y = groundY - 40 - Math.abs(Math.sin(f * 0.3)) * 18;
+      tD.rot = -d * Math.sin(f * 0.28) * 0.42;
+      if (f % 6 === 0) slashes.push({ x: tD.x + (Math.random() - 0.5) * 44, y: tD.y - 46 + (Math.random() - 0.5) * 44, ang: (Math.random() - 0.5) * 2.8, life: 12 });
+      drawDanceNote(ctx, cD.x, cD.y - 110 - (f % 16), '#ff3f34', 1.05, '♫');
+    } else {
+      cD.state = 'sp_punch'; cD.animP = (f - 76) / 20;
+    }
+    if (f === 22) applyDanceBeat(1, 'CHOP! ♪', '#ff3f34', 2);
+    if (f === 42) applyDanceBeat(2, 'SLICE!', '#ff7675', 2);
+    if (f === 62) applyDanceBeat(3, 'CLEAVE!', '#ff3f34', 3);
+  } else if (g.fighterId === 'tanjiro') {
+    drawDanceSpotlight(ctx, midX, groundY, w, '#00d2ff', '#ff4757', f, false);
+    if (f < 76) {
+      cD.state = 'dance_waltz';
+      const wAng = danceP * Math.PI * 3.0;
+      cD.x = Math.max(45, Math.min(w - 45, tD.x - Math.cos(wAng) * 58 * d));
+      cD.dir = cD.x <= tD.x ? 1 : -1;
+      tD.y = groundY - 48 - Math.abs(Math.sin(f * 0.25)) * 22;
+      // Alternating Water-blue & Hinokami-crimson ribbons looping around both fighters!
+      ctx.strokeStyle = f < 46 ? '#00d2ff' : '#ff4757'; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.ellipse(tD.x, groundY - 56, 62, 24, f * 0.08, 0, Math.PI * 1.6); ctx.stroke();
+      ctx.strokeStyle = '#ffa502'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(tD.x, groundY - 56, 54, 18, -f * 0.08, 0, Math.PI * 1.4); ctx.stroke();
+      drawDanceNote(ctx, cD.x, cD.y - 102 - (f % 18), f < 46 ? '#00d2ff' : '#ffa502', 1.0, '♪');
+    } else {
+      cD.state = 'punch3'; cD.animP = (f - 76) / 20;
+    }
+    if (f === 22) applyDanceBeat(1, 'WAVE! ♪', '#00d2ff', 2);
+    if (f === 42) applyDanceBeat(2, 'FLAME!', '#ffa502', 2);
+    if (f === 62) applyDanceBeat(3, 'KAGURA!', '#ff4757', 2);
+  } else if (g.fighterId === 'goku') {
+    drawDanceSpotlight(ctx, midX, groundY, w, '#f1c40f', '#00f2fe', f, false);
+    if (f < 76) {
+      cD.state = 'dance_break';
+      cD.x = midX - d * 24 + Math.sin(f * 0.22) * 32;
+      cD.y = groundY - Math.abs(Math.sin(f * 0.3)) * 26;
+      cD.rot = (f > 18 && f < 68) ? ((f - 18) * 0.26 * d) : 0; // Full breakdance windmill spin!
+      tD.y = groundY - 62 - Math.sin(f * 0.32) * 18;
+      ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(cD.x, groundY + 2, 46, 10, 0, 0, Math.PI * 2); ctx.stroke();
+      drawDanceNote(ctx, cD.x + 18, groundY - 108 - (f % 18), '#f1c40f', 1.1, '♫');
+    } else {
+      cD.state = 'punch3'; cD.animP = (f - 76) / 20;
+    }
+    if (f === 22) applyDanceBeat(1, 'HOP! ♪', '#f1c40f', 2);
+    if (f === 42) applyDanceBeat(2, 'SPIN!', '#00f2fe', 2);
+    if (f === 62) applyDanceBeat(3, 'FLARE! ♫', '#f1c40f', 2);
+  } else if (g.fighterId === 'naruto') {
+    drawDanceSpotlight(ctx, midX, groundY, w, '#ff9f43', '#fff200', f, false);
+    if (f < 76) {
+      cD.state = 'dance_bongo';
+      cD.x = g.baseAX - d * 12;
+      // 2 Synchronized Dancing Shadow Clones flanking the opponent!
+      g.clones.push({ x: tD.x - 52, y: groundY - Math.abs(Math.sin(f * 0.35)) * 12, dir: 1, state: 'dance_bongo' });
+      g.clones.push({ x: tD.x + 52, y: groundY - Math.abs(Math.cos(f * 0.35)) * 12, dir: -1, state: 'dance_bongo' });
+      // Bouncing opponent like a bongo between clones!
+      tD.x = g.baseTX + Math.sin(f * 0.35) * 28;
+      tD.y = groundY - 46 - Math.abs(Math.sin(f * 0.35)) * 22;
+      tD.rot = Math.sin(f * 0.35) * 0.35;
+      drawDanceNote(ctx, tD.x, groundY - 122 - (f % 18), '#ff9f43', 1.1, f % 2 === 0 ? '♫' : '♪');
+    } else {
+      cD.state = 'punch3'; cD.animP = (f - 76) / 20;
+    }
+    if (f === 22) applyDanceBeat(1, 'LEFT! ♪', '#ff9f43', 2);
+    if (f === 42) applyDanceBeat(2, 'RIGHT!', '#fff200', 2);
+    if (f === 62) applyDanceBeat(3, 'DATTEBAYO!', '#ff9f43', 2);
+  } else if (g.fighterId === 'luffy') {
+    drawDanceSpotlight(ctx, midX, groundY, w, '#ffffff', '#ff4757', f, false);
+    if (f < 76) {
+      cD.state = 'dance_nika';
+      cD.x = g.baseAX + Math.sin(f * 0.25) * 18;
+      // Cartoon wavy rubberized ground strip!
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let rx = midX - 95; rx <= midX + 95; rx += 18) {
+        const ry = groundY + Math.sin(rx * 0.08 + f * 0.45) * 9;
+        if (rx === midX - 95) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
       }
-      updateHUD();
-    }
-  } else if (g.frame === 35) {
-    playClip(hitAudio, 'heavy'); shakeFrames = 10;
-    const tx0 = isP1 ? x2 : x1;
-    shockwaves.push({ x: tx0, y: groundY - 55, r: 12, color: '#2ecc71', life: 18 });
-    spawnSparks(tx0, groundY - 55, '#2ecc71');
-    if (isP1) {
-      state1 = 'kick'; state1Start = performance.now(); state1Dur = 300; const t1 = isBossBattle ? 5 : 6; hp2 = Math.max(0, hp2 - t1);
-      knockdown2 = 40; vx2 = 11.5; vy2 = -8.5;
-      if (!superUsed1) shakti1 = Math.min(100, shakti1 + 12);
-      addPopup(x2, groundY - 115, 'THROW! -' + t1, '#2ecc71');
+      ctx.stroke();
+      // White heartbeat Drums of Liberation expanding rings
+      const dr = 22 + (f % 16) * 5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(cD.x, cD.y - 54, dr, 0, Math.PI * 2); ctx.stroke();
+      // Stretched rubber bounce connecting to opponent
+      tD.y = groundY - 40 - Math.abs(Math.sin(f * 0.42)) * 42;
+      drawDanceNote(ctx, cD.x - d * 24, cD.y - 108 - (f % 18), '#ffeaa7', 1.15, '♫');
     } else {
-      state2 = 'kick'; state2Start = performance.now(); state2Dur = 300; const t2 = isBossBattle ? 9 : 6; hp1 = Math.max(0, hp1 - t2);
-      knockdown1 = 40; vx1 = -11.5; vy1 = -8.5;
-      if (!superUsed2) shakti2 = Math.min(100, shakti2 + 14);
-      addPopup(x1, groundY - 115, 'THROW! -' + t2, '#2ecc71');
+      cD.state = 'sp_punch'; cD.animP = (f - 76) / 20;
+    }
+    if (f === 22) applyDanceBeat(1, 'BOOM! ♪', '#ffffff', 2);
+    if (f === 42) applyDanceBeat(2, 'DOOM! ♫', '#ff4757', 2);
+    if (f === 62) applyDanceBeat(3, 'NIKA! ♪', '#ffeaa7', 2);
+  } else if (g.fighterId === 'ronaldo') {
+    drawDanceSpotlight(ctx, midX, groundY, w, '#f1c40f', '#00f2fe', f, false);
+    if (f < 76) {
+      cD.state = 'dance_samba';
+      cD.x = g.baseAX + Math.sin(f * 0.25) * 20;
+      tD.y = groundY - 36 - Math.abs(Math.sin(f * 0.28)) * 20;
+      // Live 3D Football juggling back & forth between Ronaldo's feet and opponent!
+      const ballT = Math.abs(Math.sin(f * 0.26));
+      const bx = cD.x + (tD.x - cD.x) * ballT;
+      const by = groundY - 22 - Math.sin(ballT * Math.PI) * 58;
+      draw3DFootball(ctx, bx, by, 10.5, f * 0.45, '#f1c40f');
+      drawDanceNote(ctx, cD.x, cD.y - 112 - (f % 16), '#f1c40f', 1.05, '♪');
+    } else {
+      cD.state = 'siuuu'; cD.y = groundY - 28;
+    }
+    if (f === 22) applyDanceBeat(1, 'OLE! ♪', '#f1c40f', 2);
+    if (f === 42) applyDanceBeat(2, 'SAMBA!', '#00f2fe', 2);
+    if (f === 62) applyDanceBeat(3, 'SIUUU! ♫', '#f1c40f', 3);
+  } else if (g.fighterId === 'denji') {
+    drawDanceSpotlight(ctx, midX, groundY, w, '#ff3f34', '#ffa502', f, false);
+    if (f < 76) {
+      cD.state = 'dance_mosh';
+      cD.x = g.baseAX + Math.sin(f * 0.44) * 14;
+      tD.y = groundY - 40 - Math.abs(Math.sin(f * 0.44)) * 18;
+      // Live pulsing rock-concert equalizer bars along the arena floor!
+      for (let eq = -5; eq <= 5; eq++) {
+        const barH = 8 + Math.abs(Math.sin(f * 0.42 + eq * 0.9)) * 28;
+        ctx.fillStyle = eq % 2 === 0 ? '#ff3f34' : '#ffffff';
+        ctx.fillRect(midX + eq * 14 - 4, groundY - barH, 8, barH);
+      }
+      drawDanceNote(ctx, cD.x, cD.y - 108 - (f % 16), '#ff4757', 1.15, '♫');
+    } else {
+      cD.state = 'punch3'; cD.animP = (f - 76) / 20;
+    }
+    if (f === 22) applyDanceBeat(1, 'VROOM!', '#ff3f34', 2);
+    if (f === 42) applyDanceBeat(2, 'SHRED! ♪', '#ffa502', 2);
+    if (f === 62) applyDanceBeat(3, 'METAL! ♫', '#ff4757', 2);
+  } else if (g.fighterId === 'dolli') {
+    // Rotating Indian tricolor disco floor + Bhangra shoulder bounce + orbiting kettle & kulhad cups!
+    drawDanceSpotlight(ctx, midX, groundY, w, '#ff9f43', '#2ecc71', f, true);
+    if (f < 76) {
+      cD.state = 'dance_bhangra';
+      cD.x = g.baseAX + Math.sin(f * 0.25) * 16;
+      tD.y = groundY - 40 - Math.abs(Math.sin(f * 0.36)) * 26;
+      tD.rot = Math.sin(f * 0.32) * 0.28;
+      const ka = f * 0.16;
+      drawSteamingKettle(ctx, midX + Math.cos(ka) * 62, groundY - 76 + Math.sin(ka) * 18, 0.72, 0.25, f);
+      drawKulhadCup(ctx, midX - Math.cos(ka) * 62, groundY - 68 - Math.sin(ka) * 18, 0.92, f * 0.25, f);
+      drawKulhadCup(ctx, midX + Math.sin(ka) * 48, groundY - 102, 0.78, -f * 0.22, f);
+      drawDanceNote(ctx, cD.x - 16, cD.y - 116 - (f % 16), '#ffeaa7', 1.15, f % 2 === 0 ? '♫' : '♪');
+      drawDanceNote(ctx, tD.x + 16, groundY - 110 - ((f + 8) % 16), '#2ecc71', 1.05, '♪');
+    } else {
+      cD.state = 'kick'; cD.animP = (f - 76) / 20;
+    }
+    if (f === 22) applyDanceBeat(1, 'BHANGRA! ♪', '#ff9f43', 2);
+    if (f === 42) applyDanceBeat(2, 'MASALA! ♫', '#ffffff', 2);
+    if (f === 62) applyDanceBeat(3, 'CHAI! ♪', '#2ecc71', 2);
+  }
+
+  // Finisher launch at frame === 78!
+  if (f === 78) {
+    playClip(hitAudio, 'heavy'); shakeFrames = 13; screenFlashAlpha = 0.28; screenFlashColor = attacker.aura;
+    const tx0 = tD.x;
+    shockwaves.push({ x: tx0, y: groundY - 58, r: 14, color: attacker.aura, life: 22 });
+    spawnSparks(tx0, groundY - 58, attacker.aura);
+    for (let db = 0; db < 7; db++) {
+      if (debris.length > 26) debris.shift();
+      debris.push({ x: tx0 + (Math.random() - 0.5) * 40, y: groundY - 8, vx: (Math.random() - 0.5) * 12, vy: -6 - Math.random() * 7, rot: Math.random() * 5, vrot: (Math.random() - 0.5) * 0.3, size: 7 + Math.random() * 6, life: 32 });
+    }
+    if (isP1) {
+      x1 = cD.x; x2 = tD.x; y1 = 0; y2 = -28;
+      const t1 = isBossBattle ? 4 : 6; hp2 = Math.max(0, hp2 - t1); hitFlash2 = 7;
+      knockdown2 = 42; vx2 = 12.0; vy2 = -9.2;
+      if (!superUsed1) shakti1 = Math.min(100, shakti1 + 14);
+      addPopup(x2, groundY - 122, 'FINALE! -' + t1, '#2ecc71');
+    } else {
+      x2 = cD.x; x1 = tD.x; y2 = 0; y1 = -28;
+      const t2 = isBossBattle ? 7 : 6; hp1 = Math.max(0, hp1 - t2); hitFlash1 = 7;
+      knockdown1 = 42; vx1 = -12.0; vy1 = -9.2;
+      if (!superUsed2) shakti2 = Math.min(100, shakti2 + 16);
+      addPopup(x1, groundY - 122, 'FINALE! -' + t2, '#ff4757');
     }
     updateHUD();
   }
 
-  const tx = isP1 ? x2 : x1, ty = groundY + (isP1 ? y2 : y1) - 45;
-  ctx.save();
-  if (g.fighterId === 'gojo') { ctx.strokeStyle = '#00f2fe'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(tx, ty, 24 + Math.sin(g.frame * 0.6) * 6, 0, Math.PI * 2); ctx.stroke(); }
-  else if (g.fighterId === 'sukuna') { ctx.strokeStyle = '#ff3f34'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(tx - 24, ty - 20); ctx.lineTo(tx + 24, ty + 20); ctx.moveTo(tx + 24, ty - 20); ctx.lineTo(tx - 24, ty + 20); ctx.stroke(); }
-  else if (g.fighterId === 'tanjiro') { ctx.strokeStyle = '#00a8ff'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(isP1 ? x1 : x2, groundY - 55, 48, 0, Math.PI * 1.7); ctx.stroke(); }
-  else if (g.fighterId === 'naruto') { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(tx, ty, 24, 0, Math.PI * 2); ctx.fill(); }
-  else if (g.fighterId === 'luffy') { ctx.strokeStyle = '#f0bc92'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(isP1 ? x1 : x2, groundY - 58); ctx.lineTo(tx, ty); ctx.stroke(); }
-  else if (g.fighterId === 'ronaldo') { ctx.strokeStyle = '#f1c40f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(isP1 ? x1 : x2, groundY - 62, 46, -Math.PI, 0); ctx.stroke(); }
-  else if (g.fighterId === 'denji') { ctx.strokeStyle = '#ff3f34'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(tx, ty, 30, g.frame * 0.4, g.frame * 0.4 + Math.PI * 1.5); ctx.stroke(); }
-  else if (g.fighterId === 'dolli') { ctx.strokeStyle = '#ff9f43'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(tx, ty, 32, g.frame * 0.35, g.frame * 0.35 + Math.PI * 1.5); ctx.stroke(); drawKulhadCup(ctx, tx + Math.cos(g.frame * 0.4) * 28, ty + Math.sin(g.frame * 0.4) * 18, 0.85, g.frame * 0.3, g.frame); }
-  ctx.restore();
-
-  if (g.frame >= g.maxFrames) {
+  if (f >= g.maxFrames) {
     if (isP1) state1 = ''; else { state2 = ''; state2Start = 0; }
+    y1 = Math.min(0, y1); y2 = Math.min(0, y2);
     activeGrab = null;
   }
 }
@@ -4866,9 +5278,16 @@ function updateSuperChoreography(ctx, w, h, groundY) {
       // Ground trench wake & shattered rocks under rolling void sphere
       ctx.strokeStyle = 'rgba(224, 86, 253, 0.55)'; ctx.lineWidth = 8;
       ctx.beginPath(); ctx.moveTo(sx, groundY - 4); ctx.lineTo(orbX, groundY - 4); ctx.stroke();
-      for (let wr = 0; wr < 3; wr++) {
-        ctx.strokeStyle = wr === 0 ? '#e056fd' : '#00f2fe'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(orbX, orbY, orbR + 18 + wr * 14, (orbR + 18 + wr * 14) * 0.42, s.tickCount * 0.15 + wr, 0, Math.PI * 2); ctx.stroke();
+      for (let wr = 0; wr < 4; wr++) {
+        ctx.strokeStyle = wr % 2 === 0 ? '#e056fd' : '#00f2fe'; ctx.lineWidth = 3.6;
+        ctx.beginPath(); ctx.ellipse(orbX, orbY, orbR + 16 + wr * 16, (orbR + 16 + wr * 16) * 0.44, s.tickCount * 0.16 + wr, 0, Math.PI * 2); ctx.stroke();
+      }
+      // Swirling pulled-in floating rock debris around Void sphere
+      for (let dr = 0; dr < 10; dr++) {
+        const da = s.tickCount * 0.22 + (dr / 10) * Math.PI * 2;
+        const dd = orbR + 30 + Math.sin(s.tickCount * 0.12 + dr) * 24;
+        ctx.fillStyle = dr % 2 === 0 ? '#cbd5e1' : '#e056fd';
+        ctx.fillRect(orbX + Math.cos(da) * dd - 4, orbY + Math.sin(da) * dd * 0.65 - 4, 8, 8);
       }
       const pG = ctx.createRadialGradient(orbX, orbY, 8, orbX, orbY, orbR + 28);
       pG.addColorStop(0, '#ffffff'); pG.addColorStop(0.32, '#e056fd'); pG.addColorStop(0.7, '#5b21b6'); pG.addColorStop(1, 'rgba(0,0,0,0)');
@@ -4918,6 +5337,11 @@ function updateSuperChoreography(ctx, w, h, groundY) {
         const pG = ctx.createLinearGradient(tX - pilW, 0, tX + pilW, 0);
         pG.addColorStop(0, 'rgba(255,40,20,0)'); pG.addColorStop(0.3, '#ff4757'); pG.addColorStop(0.5, '#fff200'); pG.addColorStop(0.7, '#ff4757'); pG.addColorStop(1, 'rgba(255,40,20,0)');
         ctx.fillStyle = pG; ctx.fillRect(tX - pilW, 0, pilW * 2, groundY);
+        const blastR = ((ap - 0.85) / 0.15) * 140 + 42;
+        ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.ellipse(tX, groundY - 4, blastR, blastR * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#fff200'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.ellipse(tX, groundY - 4, blastR * 0.72, blastR * 0.16, 0, 0, Math.PI * 2); ctx.stroke();
         tD.isStun = true; tD.y = groundY - 26;
         if (!s.hitApplied) applySuperImpact(s);
       }
@@ -4979,7 +5403,14 @@ function updateSuperChoreography(ctx, w, h, groundY) {
       ctx.beginPath(); ctx.arc(tX, groundY - 58, haloR, -Math.PI + finP * 1.2, finP * 2.2); ctx.stroke();
       ctx.strokeStyle = '#fff200'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(tX, groundY - 58, haloR - 8, -Math.PI + finP * 1.2, finP * 2.2); ctx.stroke();
-      drawImpactStar(ctx, tX, groundY - 58, 42, '#ffa502', s.tickCount * 0.25);
+      for (let sr = 0; sr < 12; sr++) {
+        const sa = s.tickCount * 0.08 + (sr / 12) * Math.PI * 2;
+        ctx.strokeStyle = sr % 2 === 0 ? 'rgba(255, 210, 80, 0.75)' : 'rgba(255, 71, 87, 0.75)';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(tX + Math.cos(sa) * 32, groundY - 58 + Math.sin(sa) * 32);
+        ctx.lineTo(tX + Math.cos(sa) * 135, groundY - 58 + Math.sin(sa) * 135); ctx.stroke();
+      }
+      drawImpactStar(ctx, tX, groundY - 58, 52, '#ffa502', s.tickCount * 0.25);
       tD.isStun = true; tD.y = groundY - 14;
       if (finP >= 0.7 && !s.hitApplied) applySuperImpact(s);
     }
@@ -5035,6 +5466,12 @@ function updateSuperChoreography(ctx, w, h, groundY) {
         if (bx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.stroke();
+      if (bp >= 0.72) {
+        const gr = 32 + (bp - 0.72) * 360;
+        ctx.fillStyle = 'rgba(0, 210, 255, 0.35)'; ctx.beginPath(); ctx.arc(tX, hy, gr, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff200'; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.arc(tX, hy, gr * 0.78, 0, Math.PI * 2); ctx.stroke();
+      }
       if (bp >= 0.85 && !s.hitApplied) applySuperImpact(s);
     }
   }
@@ -5079,6 +5516,11 @@ function updateSuperChoreography(ctx, w, h, groundY) {
         ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       };
+      // Towering Kurama fox-ears chakra crest behind Naruto!
+      ctx.save(); ctx.globalAlpha = 0.34; ctx.fillStyle = '#ff9f43';
+      ctx.beginPath(); ctx.moveTo(cX - 42, groundY - 12); ctx.lineTo(cX - 58, groundY - 155); ctx.lineTo(cX - 20, groundY - 110);
+      ctx.lineTo(cX + 20, groundY - 110); ctx.lineTo(cX + 58, groundY - 155); ctx.lineTo(cX + 42, groundY - 12); ctx.closePath(); ctx.fill();
+      ctx.restore();
       drawRS(lx, ly); drawRS(rx, ry);
 
       if (fp >= 0.85) {
@@ -5101,6 +5543,11 @@ function updateSuperChoreography(ctx, w, h, groundY) {
     }
     ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
 
+    // Gear 5 sky-sea white steam cloud blanket across top sky!
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.28)';
+    for (let cl = 0; cl < 9; cl++) {
+      ctx.beginPath(); ctx.arc((cl / 8) * w, 34 + Math.sin(s.tickCount * 0.14 + cl) * 8, 52, 0, Math.PI * 2); ctx.fill();
+    }
     // Heartbeat drum rings (Gear 5)
     const drumR = 30 + (s.tickCount % 18) * 8;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)'; ctx.lineWidth = 3;
@@ -5149,6 +5596,15 @@ function updateSuperChoreography(ctx, w, h, groundY) {
     ctx.fillStyle = slG;
     ctx.beginPath(); ctx.moveTo(cX - 90, 0); ctx.lineTo(cX + 90, 0); ctx.lineTo(tX + 160, groundY); ctx.lineTo(tX - 160, groundY); ctx.closePath(); ctx.fill();
 
+    // Live Stadium Camera Flash Bulbs sparkling across the crowd!
+    for (let fl = 0; fl < 10; fl++) {
+      if ((s.tickCount + fl * 5) % 9 < 2) {
+        const fx = ((fl * 131 + s.tickCount * 17) % w);
+        const fy = 40 + ((fl * 67) % Math.max(40, groundY - 85));
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath(); ctx.arc(fx, fy, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
     // 3D Goal Net stands behind opponent!
     const netX = Math.max(8, Math.min(w - 102, d > 0 ? tX + 26 : tX - 118));
     const bulge = (p > 0.72) ? Math.sin(Math.min(1, (p - 0.72) / 0.16) * Math.PI) * 28 * d : 0;
@@ -5227,6 +5683,14 @@ function updateSuperChoreography(ctx, w, h, groundY) {
       cD.rot = 0.30;
       tD.isStun = true;
 
+      ctx.save(); ctx.translate(tX, groundY - 62); ctx.rotate(s.tickCount * 0.18);
+      ctx.strokeStyle = 'rgba(255, 63, 52, 0.35)'; ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.arc(0, 0, 96, 0, Math.PI * 2); ctx.stroke();
+      for (let gt = 0; gt < 10; gt++) {
+        ctx.rotate(Math.PI / 5); ctx.fillStyle = 'rgba(255, 63, 52, 0.38)';
+        ctx.fillRect(88, -8, 22, 16);
+      }
+      ctx.restore();
       ctx.strokeStyle = 'rgba(255, 63, 52, 0.72)'; ctx.lineWidth = 18;
       ctx.beginPath(); ctx.moveTo(tX - 150, cD.y - 46); ctx.lineTo(tX + 150, cD.y - 46); ctx.stroke();
       if (pass + 1 > s.miniHits && lp > 0.45) { s.miniHits = pass + 1; triggerMiniHit(s, tX, groundY - 54, '#ff3f34', 7); }
@@ -5271,11 +5735,12 @@ function updateSuperChoreography(ctx, w, h, groundY) {
       // Phase 2: 5 Kulhad teacups boomerang in figure-8 arcs hitting opponent!
       cD.x = cX; cD.y = groundY; cD.state = 'super_fire';
       tD.isStun = true;
-      for (let ci = 0; ci < 5; ci++) {
-        const phase = s.tickCount * 0.18 + (ci / 5) * Math.PI * 2;
-        const cx = tX + Math.sin(phase) * 98;
-        const cy = groundY - 58 + Math.sin(phase * 2) * 34;
-        drawKulhadCup(ctx, cx, cy, 1.05, phase * 1.4, s.tickCount);
+      drawDanceSpotlight(ctx, tX, groundY, w, '#ff9f43', '#2ecc71', s.tickCount, true);
+      for (let ci = 0; ci < 7; ci++) {
+        const phase = s.tickCount * 0.19 + (ci / 7) * Math.PI * 2;
+        const cx = tX + Math.sin(phase) * 108;
+        const cy = groundY - 58 + Math.sin(phase * 2) * 38;
+        drawKulhadCup(ctx, cx, cy, 1.08, phase * 1.4, s.tickCount);
       }
       if (s.tickCount % 14 === 0 && s.miniHits < 3) {
         s.miniHits++; triggerMiniHit(s, tX, groundY - 56, '#ff9f43', 5);
@@ -5321,6 +5786,12 @@ function updateSuperChoreography(ctx, w, h, groundY) {
     }
   }
 
+  if (s.hitApplied) {
+    // Persistent Super Impact Glowing Ground Crater + Twin Shockwave Rings!
+    const cp = Math.min(1, (p - 0.72) * 4);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(tX, groundY + 4, 48 + Math.max(0, cp) * 120, 12 + Math.max(0, cp) * 24, 0, 0, Math.PI * 2); ctx.stroke();
+  }
   // Giant Diagonal Photorealistic Anime Hero Cut-In Opening Flash!
   const heroF = s.owner === 1 ? FIGHTERS[p1Idx] : FIGHTERS[p2Idx];
   drawSuperHeroCutIn(ctx, w, h, heroF, p);
@@ -5673,10 +6144,26 @@ function gameLoop(nowTs) {
       if (gObj.life <= 0) ghosts.splice(gh, 1);
     }
 
-    drawAnimeCharacter(ctx, FIGHTERS[p1Idx], x1, groundY + y1, 1, isBlocking1 ? 'block' : state1, tick, fullForm1, isCrouching1, knockdown1 > 0, stun1 > 0, vy1, 0, 1.22, animP1, hitFlash1);
-    drawAnimeCharacter(ctx, FIGHTERS[p2Idx], x2, groundY + y2, -1, isBlocking2 ? 'block' : state2, tick, fullForm2, isCrouching2, knockdown2 > 0, stun2 > 0, vy2, 0, 1.22, animP2, hitFlash2);
-    updateAndDrawCharacterGrab(ctx, w, groundY);
-    cameraZoom += (1.0 - cameraZoom) * 0.15;
+    if (activeGrab) {
+      updateAndDrawCharacterGrab(ctx, w, groundY);
+      if (activeGrab) {
+        const g = activeGrab;
+        const cF = g.owner === 1 ? FIGHTERS[p1Idx] : FIGHTERS[p2Idx];
+        const tF = g.owner === 1 ? FIGHTERS[p2Idx] : FIGHTERS[p1Idx];
+        for (let ci = 0; ci < g.clones.length; ci++) {
+          const cl = g.clones[ci];
+          ctx.save(); ctx.globalAlpha = 0.88;
+          drawAnimeCharacter(ctx, cF, cl.x, cl.y, cl.dir, cl.state, tick + ci * 9, g.owner === 1 ? fullForm1 : fullForm2, false, false, false, 0, 0, 1.14, 0.45, 0);
+          ctx.restore();
+        }
+        drawAnimeCharacter(ctx, tF, g.targetDraw.x, g.targetDraw.y, g.targetDraw.dir, g.targetDraw.state, tick, g.owner === 1 ? fullForm2 : fullForm1, false, false, g.targetDraw.isStun, 0, g.targetDraw.rot || 0, 1.22, 0.45, g.targetDraw.hitFlash || 0);
+        drawAnimeCharacter(ctx, cF, g.casterDraw.x, g.casterDraw.y, g.casterDraw.dir, g.casterDraw.state, tick, g.owner === 1 ? fullForm1 : fullForm2, false, false, false, 0, g.casterDraw.rot || 0, (g.casterDraw.scale || 1.0) * 1.22, g.casterDraw.animP || 0.45, 0);
+      }
+    } else {
+      drawAnimeCharacter(ctx, FIGHTERS[p1Idx], x1, groundY + y1, 1, isBlocking1 ? 'block' : state1, tick, fullForm1, isCrouching1, knockdown1 > 0, stun1 > 0, vy1, 0, 1.22, animP1, hitFlash1);
+      drawAnimeCharacter(ctx, FIGHTERS[p2Idx], x2, groundY + y2, -1, isBlocking2 ? 'block' : state2, tick, fullForm2, isCrouching2, knockdown2 > 0, stun2 > 0, vy2, 0, 1.22, animP2, hitFlash2);
+      cameraZoom += (1.0 - cameraZoom) * 0.15;
+    }
   } else {
     // Choreographed 9-character unique Super Powers at crisp 1.22x Arena scale with hit-flash!
     updateSuperChoreography(ctx, w, h, groundY);
